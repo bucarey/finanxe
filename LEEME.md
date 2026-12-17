@@ -22,10 +22,11 @@ El primer uso pide un nombre (opcional), muestra una lista de cuentas típicas e
 y el ingreso mensual (opcional).
 
 ## Formato de datos
-La copia `.json` usa las mismas tablas y columnas que Finanxe de escritorio (ver `../TECNICO.md`, sección 3):
+La copia `.json` usa las tablas y columnas de Finanxe de escritorio con sus nombres anteriores, en español
+(la equivalencia con los nombres actuales está en `../TECHNICAL.md`, sección 3.9):
 `categories`, `accounts`, `payments`, `income`, `compras`, `abonos`, más estos campos:
 `app: "finanxe"`, `formato: 1`, `nombre`, `creado`, `modificado`, `ultima_copia`, `exportado`.
-Campos propios de la tablet en `accounts`: `icono` (emoji) y `unico` (1 = "otro gasto" de un solo mes,
+Campos propios de la tablet en `accounts`: `icono` (clave de un ícono propio en SVG: `casa`, `luz`, `agua`…; las copias antiguas con emoji se convierten solas) y `unico` (1 = "otro gasto" de un solo mes,
 con `start_ym = end_ym` y `payments.extra = amount`). Todas las cuentas son `kind = "variable"`.
 
 ## Reglas (iguales a la versión de escritorio)
