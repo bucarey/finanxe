@@ -13,26 +13,50 @@ Pensada para personas que no llevan registro y no son de tecnología: botones gr
 ## Pantallas
 | Pestaña | Qué hace |
 |---|---|
-| **Mes** | Una tarjeta por cuenta: monto y botón "Pagar". Sugiere el monto del mes pasado (o del año pasado si es anual). Resumen: entró, gastaste, te queda. "Otros gastos" para algo puntual (queda marcado como extraordinario). Ahorro con meta. Préstamos con cuota pendiente este mes. |
+| **Mes** | Una tarjeta por cuenta: monto y botón "Pagar". Sugiere el monto del mes pasado (o del año pasado si es anual). Resumen: entró, gastaste, te queda. "Otros gastos" para algo puntual (queda marcado como extraordinario). Ahorro con meta. Préstamos con cuota pendiente este mes. **Transferencias** (si hay 2 o más bancos): cuánto pasar a cada banco desde el banco del sueldo, con "Ya transferí" / "Deshacer"; las cuentas que no salen del principal llevan la etiqueta "desde X". |
 | **Resumen** | Este mes vs el anterior, el año en barras con promedio, en qué se va más, ahorro del año y pagos anuales (cuánto apartar al mes). Un mes con cuentas sin anotar no se compara ni se promedia. |
 | **Préstamos** | Compras hechas con tu tarjeta para otra persona: total, cuotas, desde qué mes; cada pago recibido; estado (al día, cuota del mes, atrasado, pagó todo); botón "Recordar" que comparte un mensaje (WhatsApp). |
-| **Más** | Mis cuentas (agregar, cambiar, "ya no la pago"), copia de seguridad, instalar, privacidad, borrar todo. |
+| **Más** | Mis cuentas (agregar, cambiar, "ya no la pago", "¿desde qué banco la pagas?"), Mis bancos (opcional), copia de seguridad, instalar, privacidad, borrar todo. |
 
 El primer uso pide un nombre (opcional), muestra una lista de cuentas típicas en Chile para tocar
 y el ingreso mensual (opcional).
 
 ## Formato de datos
-La copia `.json` usa las tablas y columnas de Finanxe de escritorio con sus nombres anteriores, en español
-(la equivalencia con los nombres actuales está en `../TECHNICAL.md`, sección 3.9):
-`categories`, `accounts`, `payments`, `income`, `compras`, `abonos`, más estos campos:
-`app: "finanxe"`, `formato: 1`, `nombre`, `creado`, `modificado`, `ultima_copia`, `exportado`.
-Campos propios de la tablet en `accounts`: `icono` (clave de un ícono propio en SVG: `casa`, `luz`, `agua`…; las copias antiguas con emoji se convierten solas) y `unico` (1 = "otro gasto" de un solo mes,
-con `start_ym = end_ym` y `payments.extra = amount`). Todas las cuentas son `kind = "variable"`.
+El código y los datos están en inglés; la pantalla, en español. La copia `.json` (formato 2) usa las mismas tablas
+y columnas que Finanxe de escritorio (`../TECHNICAL.md`, sección 3):
+`categories`, `accounts`, `payments`, `income`, `purchases`, `repayments`, `banks`, `transfers`, más estos campos:
+`app: "finanxe"`, `format: 2`, `owner_name`, `created_at`, `modified_at`, `last_backup`, `exported_at`.
+
+- `accounts`: `frequency` (`monthly` / `yearly`), `yearly_month`, `is_savings`, `kind`, `default_amount`, `start_ym`, `end_ym`, `bank_id`.
+  Propios de la tablet: `icon` (clave de un ícono SVG propio: `house`, `light`, `water`…) y `one_off`
+  (1 = "otro gasto" de un solo mes, con `start_ym = end_ym` y `payments.extra = amount`).
+  Las cuentas son variables (sugieren el monto anterior), salvo la mantención de un banco, que se crea con
+  `kind = "fixed"` y sugiere siempre la mantención.
+- `payments`: `{account_id, ym, amount, paid, note, extra, extra_note}`.
+- `purchases` (préstamos): `{id, person, description, total, installments, first_month, note, created_at, account_id}`.
+- `repayments`: `{id, purchase_id, date, amount, note}`.
+
+**Formato 1** (hasta el 17-12-2026) tenía nombres en español (`frecuencia: "mensual"/"anual"`, `mes_anual`, `ahorro`,
+`icono` con claves como `casa`, `unico`, `extra_nota`, `compras`, `abonos`, `formato`, `nombre`…, la misma tabla de la
+sección 3.9 de `TECHNICAL.md`). La tablet los convierte sola (`migrateData` en `index.html`): los datos guardados, al
+abrirla, y las copias antiguas, al restaurarlas. Las copias con emojis como ícono también se convierten (`migrateIcons`).
+
+Bancos (mismas columnas que en el escritorio, `TECHNICAL.md` 3.7.1 y 3.7.2):
+- `banks`: `{id, name, is_main, is_income, fee, fee_account_id, closed, note, sort}`.
+- `accounts.bank_id`: `null` = se paga desde el principal.
+- `transfers`: `{ym, bank_id, amount, done_on}`; que exista la fila = ya transferido.
+- Las copias antiguas sin bancos se abren igual (se agregan las listas vacías).
 
 ## Reglas (iguales a la versión de escritorio)
-- Cuenta vigente en el mes M: `start_ym <= M`, `end_ym` vacío o `>= M`; si es anual, solo en `mes_anual`.
-- Ahorro (`ahorro = 1`) no se suma al gasto; `default_amount` es la meta mensual.
-- Cuotas de un préstamo: cuota k en `primer_mes + k − 1`; monto `total // cuotas`, la última absorbe el redondeo.
+- Bancos: el primero es el principal. La mantención es un dato del banco y se mantiene como cuenta "Mantención <banco>"
+  (categoría Bancos): cambiar el monto, renombrar o cerrar el banco la actualiza; en 0 se borra si no tiene pagos,
+  si tiene, se le pone "hasta". Se puede elegir una cuenta existente como cuenta de la mantención.
+- Transferencias del mes: origen = banco marcado "aquí llega tu sueldo" (o el principal). Para cada otro banco abierto,
+  suma de lo anotado (o sugerido, con "~") de sus cuentas vigentes; si cambió después de transferir, avisa "ahora suma".
+- No se puede cerrar un banco con cuentas vigentes que se pagan desde él.
+- Cuenta vigente en el mes M: `start_ym <= M`, `end_ym` vacío o `>= M`; si es anual, solo en `yearly_month`.
+- Ahorro (`is_savings = 1`) no se suma al gasto; `default_amount` es la meta mensual.
+- Cuotas de un préstamo: cuota k en `first_month + k − 1`; monto `total // installments`, la última absorbe el redondeo.
   Atrasado = cuotas de meses anteriores − pagado; "a la fecha" incluye la cuota del mes.
 
 ## Publicarla (hosting estático gratuito)
@@ -41,7 +65,7 @@ Son archivos estáticos: `index.html`, `sw.js`, `manifest.webmanifest`, `icon.sv
 Requiere **HTTPS** (todos esos lo dan) para instalarse y funcionar sin internet.
 Publicar el código no expone datos: los datos nunca salen de cada tablet.
 
-Al cambiar archivos, sube el número de `CACHE` en `sw.js` (ej. `finanxe-v2`) para que las tablets
+Al cambiar archivos, sube el número de `CACHE` en `sw.js` (ej. `finanxe-v4`) para que las tablets
 descarguen la versión nueva al abrirla con internet.
 
 ## Instalar en la tablet

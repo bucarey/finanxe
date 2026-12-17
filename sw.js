@@ -1,6 +1,6 @@
 // Finanxe: funciona sin internet. Primero intenta la red (para tener la última versión);
 // si no hay conexión, usa la copia guardada. Los DATOS no pasan por aquí: viven en el equipo (IndexedDB).
-const CACHE = "finanxe-v2";
+const CACHE = "finanxe-v3";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
