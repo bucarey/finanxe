@@ -118,6 +118,11 @@ function suggested(a, ym) {
   if (a.kind === "fixed" && a.default_amount) return a.default_amount;
   const p = prevAmount(a, ym);
   if (p) return p;
+  // last month was marked "doesn't apply" (0): suggest the last amount actually paid, as Finanxe+ does
+  if (p === 0 && a.frequency !== "yearly") {
+    const last = D.payments.filter(x => x.account_id === a.id && x.ym < ym && x.amount > 0).sort((x, y) => y.ym.localeCompare(x.ym))[0];
+    if (last) return last.amount;
+  }
   return a.default_amount || null;
 }
 const spentIn = ym => sum(D.payments.filter(p => p.ym === ym && !acc(p.account_id)?.is_savings).map(p => p.amount));

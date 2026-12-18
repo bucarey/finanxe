@@ -95,6 +95,18 @@ python3 -m http.server 8770 --bind 127.0.0.1
 | `sw.js` | Service worker: uso sin internet y actualizaciones. |
 | `manifest.webmanifest`, íconos | Lo necesario para instalarla como app. |
 | `docs/data-format.md` | El formato de los datos y de la copia, y las reglas detrás de cada número (en inglés). |
+| `tests/` | Una copia de ejemplo con datos inventados, sus resultados esperados y la prueba que los compara. |
+
+### Pruebas
+
+```bash
+node tests/check-sample.mjs
+```
+
+Abre `tests/sample-backup.json` (datos inventados) con el propio código de la app, en una fecha fija, y compara los
+números con `tests/sample-expected.json`: cuentas vigentes, montos sugeridos, ingreso, metas de ahorro, préstamos y
+transferencias. No necesita navegador ni dependencias. Cualquier app que lea copias de Finanxe puede correr la misma
+prueba con los mismos archivos.
 
 ### Traducciones
 

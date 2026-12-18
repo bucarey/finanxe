@@ -93,6 +93,17 @@ python3 -m http.server 8770 --bind 127.0.0.1
 | `sw.js` | Service worker: offline use and updates. |
 | `manifest.webmanifest`, icons | What's needed to install it as an app. |
 | `docs/data-format.md` | The data and backup format, and the rules behind the numbers. |
+| `tests/` | A sample backup with made-up data, its expected results, and the check that compares them. |
+
+### Tests
+
+```bash
+node tests/check-sample.mjs
+```
+
+Opens `tests/sample-backup.json` (made-up data) with the app's own code, on a fixed date, and checks the numbers
+against `tests/sample-expected.json`: active bills, suggested amounts, income, savings goals, loans and transfers.
+No browser or dependencies needed. Any app that reads Finanxe backups can run the same check against the same files.
 
 ### Translations
 

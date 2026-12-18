@@ -103,7 +103,8 @@ Months are always `YYYY-MM` strings, days `YYYY-MM-DD`. Amounts are whole number
 - A bill applies in month M when `start_ym <= M` and `end_ym` is empty or `>= M`; a yearly bill only in `yearly_month`.
 - The records start at the earliest `start_ym`. Later months follow on their own; earlier months are added one at a time.
 - Suggested amount: the goal's monthly need (savings with a goal), else `default_amount` for `fixed`, else last month's
-  amount (last year's for yearly bills).
+  amount (last year's for yearly bills). If last month was marked "doesn't apply" (amount 0), the last amount actually
+  paid.
 
 ### Due dates
 - With `due_day`, an unpaid bill is "due in N days" (N ≤ 5), "due tomorrow", "due today" or "overdue N days".
@@ -133,6 +134,12 @@ Months are always `YYYY-MM` strings, days `YYYY-MM-DD`. Amounts are whole number
   closing the bank updates it.
 - Monthly transfers go from the bank marked `is_income` (or the main one) to each other open bank: the sum of the bills
   paid from it that month (entered, or suggested with "~").
+
+## Sample and expected results
+
+`tests/sample-backup.json` is a complete backup with made-up data, and `tests/sample-expected.json` lists what an app
+must compute from it for one month (worked out by hand, with the reasoning in `_why`). `tests/check-sample.mjs` runs
+this app against them. Any other app that reads these backups should pass the same check.
 
 ## Validation
 
