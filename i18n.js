@@ -68,7 +68,6 @@ const EN = {
   "Si alguien te debe": "If someone owes you",
   "En <b>Préstamos</b> anota lo que alguien compró con tu tarjeta y cada cuota que te devuelve. Así sabes quién está al día.": "In <b>Loans</b>, enter what someone bought with your card and each installment they pay back. That way you know who's up to date.",
   "Guarda una copia": "Save a backup",
-  "Tus datos están solo en esta tablet. En <b>Más → Guardar copia</b> haces un respaldo. Ahí también cambias tus cuentas y el idioma.": "Your data is only on this tablet. In <b>More → Save backup</b> you make a copy. That's also where you change your bills and the language.",
   "Ayuda": "Help", "Un recorrido corto por lo principal.": "A short tour of the main things.", "Ver cómo se usa": "See how it works",
 
   // ---- welcome
@@ -238,7 +237,7 @@ const EN = {
 
   // ---- more
   "Copia de seguridad": "Backup",
-  "Tus datos están solo en esta tablet. Guarda una copia de vez en cuando (en Google Drive, iCloud, o envíatela por WhatsApp o correo). Si cambias o pierdes la tablet, con esa copia recuperas todo.": "Your data is only on this tablet. Save a backup every now and then (to Google Drive, iCloud, or send it to yourself by WhatsApp or email). If you replace or lose the tablet, that backup brings everything back.",
+  "Tus datos están solo en esta tablet. Guarda una copia de vez en cuando (en Google Drive, iCloud, o envíatela por WhatsApp o correo). Si cambias o pierdes la tablet, con esa copia recuperas todo. Puedes protegerla con contraseña.": "Your data is only on this tablet. Save a backup every now and then (to Google Drive, iCloud, or send it to yourself by WhatsApp or email). If you replace or lose the tablet, that backup brings everything back. You can lock it with a password.",
   "Última copia: {0}": "Last backup: {0}", "Aún no has guardado ninguna copia.": "You haven't saved any backup yet.", "Abrir una copia": "Open a backup",
   "Planilla": "Spreadsheet",
   "¿Llevas tus cuentas en Excel? Descarga una planilla con las cuentas que elijas, llénala con los montos de cada mes e impórtala.": "Do you track your bills in Excel? Download a spreadsheet with the bills you choose, fill in each month's amounts and import it.",
@@ -322,4 +321,23 @@ const EN = {
   "Ese archivo no es una copia de Finanxe": "That file isn't a Finanxe backup", "sin fecha": "no date",
   "¿Reemplazar los datos de esta tablet por la copia del {0}? Lo que no esté en la copia se pierde.": "Replace this tablet's data with the backup from {0}? Anything not in the backup will be lost.",
   "Copia abierta ✓": "Backup opened ✓",
+  "En iPhone y iPad, la app instalada empieza vacía: no ve lo que anotaste aquí en Safari. Guarda una copia, instala Finanxe y abre la copia en la app.": "On iPhone and iPad the installed app starts empty: it can't see what you entered here in Safari. Save a backup, install Finanxe and open the backup in the app.",
+  "<b>Antes de instalar, guarda una copia.</b> La app instalada empieza vacía: ahí toca \"Ya tengo una copia guardada\" y ábrela.": "<b>Save a backup before installing.</b> The installed app starts empty: tap \"I already have a backup\" there and open it.",
+  "¿Ya usabas Finanxe en Safari? Abre aquí la copia que guardaste.": "Already used Finanxe in Safari? Open the backup you saved here.",
+  "✓ El navegador protege tus datos: no los borrará por falta de espacio.": "✓ Your browser protects your data: it won't clear it when space runs low.",
+  "⚠ El navegador aún no protege tus datos: podría borrarlos si le falta espacio. Guarda copias seguido.": "⚠ Your browser doesn't protect your data yet: it could clear it if space runs low. Save backups often.",
+  "⚠ El navegador aún no protege tus datos: podría borrarlos si le falta espacio o pasan semanas sin abrir Finanxe. Instálala en la pantalla de inicio y guarda copias seguido.": "⚠ Your browser doesn't protect your data yet: it could clear it if space runs low or Finanxe goes unopened for weeks. Install it on your home screen and save backups often.",
+  "Contraseña (opcional)": "Password (optional)",
+  "Lo que anotas vive <b>solo en esta tablet</b>. Si se pierde, se rompe o se borra, solo una copia te lo devuelve.": "What you enter lives <b>only on this tablet</b>. If it's lost, broken or wiped, only a backup brings it back.",
+  "<b>Más → Guardar copia</b> crea un archivo con todo.": "<b>More → Save backup</b> makes a file with everything.",
+  "Guárdalo <b>fuera de la tablet</b>: Drive, iCloud, WhatsApp o correo.": "Keep it <b>off the tablet</b>: Drive, iCloud, WhatsApp or email.",
+  "Si quieres, ponle <b>contraseña</b>: nadie más podrá abrirlo. Si la olvidas, tú tampoco.": "If you like, give it a <b>password</b>: nobody else can open it. Forget it, and neither can you.",
+  "Se crea un archivo con todos tus datos. Guárdalo <b>fuera de la tablet</b> (Drive, iCloud, WhatsApp o correo): si la pierdes o se borra, con ese archivo recuperas todo.": "This makes a file with all your data. Keep it <b>off the tablet</b> (Drive, iCloud, WhatsApp or email): if the tablet is lost or wiped, that file brings everything back.",
+  "Con contraseña, nadie más puede abrir el archivo aunque lo encuentre en tu correo o en la nube. Sin ella, cualquiera que tenga el archivo puede ver tus cuentas.": "With a password, nobody else can open the file even if they find it in your email or cloud. Without one, anyone who has the file can see your bills.", "Repite la contraseña": "Repeat the password",
+  "Anótala en un lugar seguro: si la olvidas, nadie puede abrir esta copia, ni siquiera tú.": "Keep it somewhere safe: if you forget it, nobody can open this backup, not even you.",
+  "Proteger y guardar": "Lock and save", "Usa una contraseña de al menos 8 caracteres": "Use a password of at least 8 characters",
+  "Las contraseñas no coinciden": "The passwords don't match", "Protegiendo…": "Locking…",
+  "No se pudo proteger la copia": "Couldn't lock the backup", "Guardar archivo": "Save file", "Copia protegida lista ✓": "Locked backup ready ✓",
+  "Copia protegida": "Locked backup", "Esta copia tiene contraseña. Escríbela para abrirla.": "This backup has a password. Type it to open it.",
+  "Contraseña": "Password", "Abrir copia": "Open backup", "Abriendo…": "Opening…", "Contraseña incorrecta": "Wrong password",
 };

@@ -53,7 +53,8 @@ financieros. Son decisiones a propósito, para que siga siendo pequeña y privad
   cuenta más.
 - **Importar desde una planilla:** descargas una plantilla con tus cuentas y meses, la llenas en Excel, Numbers o
   Google Sheets y la importas viendo antes qué cambia.
-- **Copias de seguridad** en un archivo que tú guardas (Drive, iCloud, WhatsApp, correo), con recordatorio cada 30 días.
+- **Copias de seguridad** en un archivo que tú guardas (Drive, iCloud, WhatsApp, correo), con recordatorio cada 30 días
+  y contraseña opcional.
 - **Español e inglés**, se elige al abrirla la primera vez y se cambia cuando quieras; un recorrido corto para empezar.
 
 ## Cómo empezar
@@ -61,7 +62,8 @@ financieros. Son decisiones a propósito, para que siga siendo pequeña y privad
 1. Abre **https://bucarey.github.io/finanxe/** en la tablet o el teléfono.
 2. Instálala en la pantalla de inicio:
    - **iPad / iPhone:** Safari → Compartir (⬆️) → "Agregar a inicio". Ábrela siempre desde ese ícono: en iOS, un sitio
-     que no está instalado puede perder sus datos si pasan semanas sin abrirlo.
+     que no está instalado puede perder sus datos si pasan semanas sin abrirlo. La app instalada no ve lo que se anotó
+     en Safari: si empezaste ahí, guarda una copia antes y ábrela en la app instalada.
    - **Android:** Chrome → menú ⋮ → "Instalar app".
 3. Elige el idioma, toca las cuentas que pagas y, si quieres, anota tu ingreso mensual.
 4. Cada mes, escribe lo que pagaste y toca **Pagar**.
@@ -70,7 +72,11 @@ financieros. Son decisiones a propósito, para que siga siendo pequeña y privad
 
 ## Privacidad
 
-- Los datos se guardan solo en el navegador del equipo (IndexedDB). No se envían a ninguna parte.
+- Los datos se guardan solo en el navegador del equipo (IndexedDB). No se envían a ninguna parte. La app pide al
+  navegador conservarlos aunque falte espacio, y **Más** muestra si aceptó.
+- Una copia puede llevar contraseña: se cifra en el equipo (AES-GCM, clave derivada con PBKDF2-SHA256 y 600.000
+  iteraciones, Web Crypto), así que una copia olvidada en el correo o en la nube no se puede leer. Sin la contraseña
+  nadie puede abrirla, ni siquiera quien creó la app.
 - La política de seguridad de la página (CSP) bloquea conexiones a cualquier otro sitio y el código en línea, así que ni
   siquiera un archivo de copia manipulado puede sacar datos o ejecutar código.
 - Publicar el código de la app no expone datos de nadie: no existe un servidor que los guarde.

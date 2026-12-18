@@ -212,3 +212,6 @@ nav.tabs .i { font-size: 30px; line-height: 1; }
 .tour h3 { font-size: 24px; margin: 16px 0 6px; }
 .tour p { font-size: 19px; line-height: 1.5; margin: 0 0 18px; }
 .tour .row-btns { text-align: left; }
+.tour-list { text-align: left; font-size: 17px; line-height: 1.45; margin: -6px 0 18px; padding: 12px 14px 12px 36px; background: #fff;
+  border: 2px solid #000; border-radius: var(--r); }
+.tour-list li + li { margin-top: 6px; }

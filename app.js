@@ -341,6 +341,8 @@ let installEvt = null;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; if (state.view === "more") render(); });
 const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+// iPhone/iPad keep Safari's data and the installed app's apart: data entered in Safari has to move with a backup
+const iosMove = () => isIOS && !standalone() && !!D?.accounts?.length;
 
 function go(view) { state.view = view; closeSheet(); render(); scrollTo(0, 0); }
 $$("#tabs button").forEach(b => b.onclick = () => go(b.dataset.v));
@@ -365,10 +367,14 @@ function tour(i = 0) {
     ["calendar", T`Anota lo que pagas`, T`En <b>Mes</b> está cada cuenta. Escribe cuánto pagaste y toca <b>Pagar</b>. El número en gris es lo del mes pasado: si es igual, solo toca <b>Pagar</b>.`],
     ["chart", T`Mira cómo vas`, T`Arriba ves tu <b>ingreso</b>, lo que <b>gastaste</b> y lo que <b>te queda</b>. En <b>Resumen</b> comparas con otros meses y ves en qué se te va más.`],
     ["people", T`Si alguien te debe`, T`En <b>Préstamos</b> anota lo que alguien compró con tu tarjeta y cada cuota que te devuelve. Así sabes quién está al día.`],
-    ["save", T`Guarda una copia`, T`Tus datos están solo en esta tablet. En <b>Más → Guardar copia</b> haces un respaldo. Ahí también cambias tus cuentas y el idioma.`],
+    ["save", T`Guarda una copia`, T`Lo que anotas vive <b>solo en esta tablet</b>. Si se pierde, se rompe o se borra, solo una copia te lo devuelve.`, [
+      T`<b>Más → Guardar copia</b> crea un archivo con todo.`,
+      T`Guárdalo <b>fuera de la tablet</b>: Drive, iCloud, WhatsApp o correo.`,
+      T`Si quieres, ponle <b>contraseña</b>: nadie más podrá abrirlo. Si la olvidas, tú tampoco.`]],
   ];
-  const [ic, title, text] = steps[i], last = i === steps.length - 1;
+  const [ic, title, text, list] = steps[i], last = i === steps.length - 1;
   openSheet(T`Cómo se usa`, `<div class="tour"><div class="hero">${svg(ic)}</div><h3>${title}</h3><p>${text}</p>
+    ${list ? `<ol class="tour-list">${list.map(x => `<li>${x}</li>`).join("")}</ol>` : ""}
     <div class="steps">${steps.map((_, k) => `<i class="${k <= i ? "on" : ""}"></i>`).join("")}</div>
     <div class="row-btns">${i ? `<button class="btn" id="tback">${T`Atrás`}</button>` : `<button class="btn" id="tskip">${T`Saltar`}</button>`}
       <button class="btn primary" style="flex:1" id="tnext">${last ? T`¡Entendido!` : T`Siguiente`}</button></div></div>`, sh => {
@@ -406,7 +412,8 @@ function viewWelcome() {
       <p style="text-align:center" class="muted">${T`Todo queda guardado <b>solo en este equipo</b>. Nada se envía a internet.`}</p>
       <div class="field"><span>${T`¿Cómo te llamas? (opcional)`}</span><input id="name" type="text" autocomplete="given-name" placeholder="${T`Ej: Carmen`}" value="${esc(state.owner_name || "")}"></div>
       <button class="btn primary big" id="next">${T`Empezar`}</button>
-      <p style="text-align:center;margin:18px 0 0"><button class="btn small" id="open">${T`Ya tengo una copia guardada`}</button></p></div>`;
+      <p style="text-align:center;margin:18px 0 0"><button class="btn small" id="open">${T`Ya tengo una copia guardada`}</button></p>
+      ${isIOS && standalone() ? `<p class="sub" style="text-align:center;margin:8px 0 0">${T`¿Ya usabas Finanxe en Safari? Abre aquí la copia que guardaste.`}</p>` : ""}</div>`;
   } else if (p === 2) {
     h += `<div class="card"><h1>${T`¿Qué cuentas pagas?`}</h1><p class="sub">${T`Toca las que pagas. Después puedes agregar o quitar las que quieras.`}</p>
       <div class="chips">${TEMPLATES.map(([n, ic]) => `<button class="chip ${state.picked.has(n) ? "on" : ""}" data-n="${esc(n)}">${accIcon(ic)}${esc(n)}</button>`).join("")}</div>
@@ -541,10 +548,10 @@ function viewMonth() {
   let h = `<div class="monthnav"><button class="btn" id="prev" aria-label="${T`Mes anterior`}">‹</button><h1>${ymLabel(ym)}</h1><button class="btn" id="next" aria-label="${T`Mes siguiente`}">›</button></div>`;
   if (ym !== thisYm) h += `<p style="text-align:center;margin:-6px 0 16px"><button class="btn small" id="today">${T`Volver a ${MONTHS[now.getMonth()]}`}</button></p>`;
   const daysSinceBackup = D.last_backup ? Math.floor((Date.now() - Date.parse(D.last_backup)) / 864e5) : null;
-  if (D.payments.length >= 5 && (daysSinceBackup == null || daysSinceBackup >= 30))
+  if (D.payments.length >= 5 && (daysSinceBackup == null || daysSinceBackup >= 30) && !(iosMove() && !localStorage.getItem("fx-no-install")))
     h += `<div class="banner"><span class="ic c-white">${svg("save")}</span><span class="t">${daysSinceBackup == null ? T`Aún no guardas una copia de tus datos.` : T`Hace ${daysSinceBackup} días que no guardas una copia.`} ${T`Si se pierde o cambias la tablet, la copia te salva.`}</span><button class="btn small" id="backup">${T`Guardar copia`}</button></div>`;
   if (!standalone() && !localStorage.getItem("fx-no-install"))
-    h += `<div class="banner" style="background:var(--sky)"><span class="ic c-white">${svg("install")}</span><span class="t">${T`Instala Finanxe en tu pantalla de inicio para abrirla como una app y que tus datos queden seguros.`}</span><button class="btn small" id="install">${T`Cómo instalar`}</button><button class="btn small" id="noinstall">${T`Ahora no`}</button></div>`;
+    h += `<div class="banner" style="background:var(--sky)"><span class="ic c-white">${svg("install")}</span><span class="t">${iosMove() ? T`En iPhone y iPad, la app instalada empieza vacía: no ve lo que anotaste aquí en Safari. Guarda una copia, instala Finanxe y abre la copia en la app.` : T`Instala Finanxe en tu pantalla de inicio para abrirla como una app y que tus datos queden seguros.`}</span>${iosMove() ? `<button class="btn small" id="backup2">${T`Guardar copia`}</button>` : ""}<button class="btn small" id="install">${T`Cómo instalar`}</button><button class="btn small" id="noinstall">${T`Ahora no`}</button></div>`;
   const pym = ymAdd(ym, -1), skipped = (a, m) => { const p = pay(a.id, m); return p && !p.paid && p.amount === 0; };
   const prevLeft = D.due_next && pym >= firstMonth() ? activeAccounts(pym).filter(a => !a.is_savings && !a.one_off && !skipped(a, pym)).map(a => ({ a, di: dueInfo(a, pym), prev: true })).filter(x => x.di && x.di.cls !== "auto") : [];
   const urgent = prevLeft.concat(bills.filter(a => !skipped(a, ym)).map(a => ({ a, di: dueInfo(a, ym) })).filter(x => x.di && x.di.cls !== "auto" && x.di.diff <= 7)).sort((x, y) => x.di.diff - y.di.diff);
@@ -591,7 +598,7 @@ function viewMonth() {
       D.review_done = ym; save(); render(); toast(T`Listo: ${clp(v)} más al mes`);
     };
   }
-  if ($("#backup")) $("#backup").onclick = saveBackup;
+  for (const id of ["#backup", "#backup2"]) if ($(id)) $(id).onclick = saveBackup;
   if ($("#install")) $("#install").onclick = howToInstall;
   if ($("#noinstall")) $("#noinstall").onclick = () => { localStorage.setItem("fx-no-install", "1"); render(); };
   for (const id of ["#addacc", "#addacc2"]) if ($(id)) $(id).onclick = () => accountForm(null, ym);
@@ -1073,8 +1080,9 @@ function viewMore() {
   const lastBackup = D.last_backup ? new Date(D.last_backup).toLocaleDateString(LOCALE, { day: "numeric", month: "long", year: "numeric" }) : null;
   let h = `<h1 style="margin-bottom:14px">${T`Más`}</h1>
   <div class="card"><h2>${svg("save")} ${T`Copia de seguridad`}</h2>
-    <p class="sub">${T`Tus datos están solo en esta tablet. Guarda una copia de vez en cuando (en Google Drive, iCloud, o envíatela por WhatsApp o correo). Si cambias o pierdes la tablet, con esa copia recuperas todo.`}</p>
+    <p class="sub">${T`Tus datos están solo en esta tablet. Guarda una copia de vez en cuando (en Google Drive, iCloud, o envíatela por WhatsApp o correo). Si cambias o pierdes la tablet, con esa copia recuperas todo. Puedes protegerla con contraseña.`}</p>
     <p style="font-weight:700">${lastBackup ? T`Última copia: ${lastBackup}` : T`Aún no has guardado ninguna copia.`}</p>
+    <p class="sub" id="persist" hidden></p>
     <div class="row-btns"><button class="btn primary" id="save">${T`Guardar copia`}</button><button class="btn" id="open">${T`Abrir una copia`}</button></div></div>
   <div class="card"><h2>${svg("receipt")} ${T`Planilla`}</h2>
     <p class="sub">${T`¿Llevas tus cuentas en Excel? Descarga una planilla con las cuentas que elijas, llénala con los montos de cada mes e impórtala.`}</p>
@@ -1100,6 +1108,7 @@ function viewMore() {
   <p class="muted" style="text-align:center;font-size:14px">Finanxe ${VERSION}</p>`;
   $("#app").innerHTML = h;
   $("#save").onclick = saveBackup;
+  paintPersist();
   $("#tpl").onclick = sheetTemplate;
   $("#open").onclick = () => $("#filein").click();
   $("#add").onclick = () => accountForm();
@@ -1182,9 +1191,10 @@ function howToInstall() {
   if (installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; render(); }); return; }
   openSheet(T`Instalar Finanxe`, isIOS
     ? `<ol style="font-size:19px;line-height:1.6;padding-left:22px">${T`<li>Abre esta página en <b>Safari</b>.</li><li>Toca el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba ⬆️).</li><li>Baja y toca <b>"Agregar a inicio"</b>.</li><li>Toca <b>Agregar</b>. Desde ahora abre Finanxe con su ícono.</li>`}</ol>
-       <p class="sub">${T`Importante en iPad: usa siempre el ícono de la pantalla de inicio. Si solo la usas desde Safari, el iPad podría borrar los datos si pasan semanas sin abrirla.`}</p>`
+       <p class="sub">${T`Importante en iPad: usa siempre el ícono de la pantalla de inicio. Si solo la usas desde Safari, el iPad podría borrar los datos si pasan semanas sin abrirla.`}</p>
+       ${iosMove() ? `<div class="banner" style="margin:0"><span class="t">${T`<b>Antes de instalar, guarda una copia.</b> La app instalada empieza vacía: ahí toca "Ya tengo una copia guardada" y ábrela.`}</span><button class="btn small" id="backup3">${T`Guardar copia`}</button></div>` : ""}`
     : `<ol style="font-size:19px;line-height:1.6;padding-left:22px">${T`<li>Abre esta página en <b>Chrome</b>.</li><li>Toca el menú <b>⋮</b> (arriba a la derecha).</li><li>Toca <b>"Instalar app"</b> o <b>"Agregar a pantalla principal"</b>.</li><li>Confirma. Desde ahora abre Finanxe con su ícono.</li>`}</ol>`,
-    sh => {});
+    sh => { if ($("#backup3", sh)) $("#backup3", sh).onclick = saveBackup; });
 }
 
 // ================================================================ spreadsheet (CSV): template to fill and import
@@ -1356,17 +1366,103 @@ $("#csvin").onchange = async e => {
 };
 
 // ================================================================ backup
-async function saveBackup() {
+// Whether the browser promised not to clear the data when space runs low (it decides; installing helps).
+async function paintPersist() {
+  const el = $("#persist");
+  if (!el || !navigator.storage?.persisted) return;
+  let ok = false;
+  try { ok = await navigator.storage.persisted() || await navigator.storage.persist(); } catch { return; }
+  if (!$("#persist")) return;
+  el.innerHTML = ok ? T`✓ El navegador protege tus datos: no los borrará por falta de espacio.`
+    : standalone() ? T`⚠ El navegador aún no protege tus datos: podría borrarlos si le falta espacio. Guarda copias seguido.`
+    : T`⚠ El navegador aún no protege tus datos: podría borrarlos si le falta espacio o pasan semanas sin abrir Finanxe. Instálala en la pantalla de inicio y guarda copias seguido.`;
+  el.hidden = false;
+}
+// A backup can be locked with a password: AES-GCM with a key from PBKDF2-SHA256, all in the browser (Web Crypto).
+const KDF_ITER = 600000;
+const b64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function backupKey(password, salt, iterations) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function lockBackup(json, password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await backupKey(password, salt, KDF_ITER);
+  const data = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(json)));
+  return { app: "finanxe", format: DATA_FORMAT, exported_at: new Date().toISOString(),
+    encrypted: { cipher: "AES-GCM", kdf: "PBKDF2-SHA256", iterations: KDF_ITER, salt: b64(salt), iv: b64(iv) }, data: b64(data) };
+}
+async function unlockBackup(file, password) {  // the file is untrusted: check what it asks for before using it
+  const e = file.encrypted;
+  if (e?.cipher !== "AES-GCM" || e.kdf !== "PBKDF2-SHA256" || !Number.isInteger(e.iterations) || e.iterations < 100000 || e.iterations > 5000000
+      || typeof e.salt !== "string" || typeof e.iv !== "string" || typeof file.data !== "string") throw new Error("format");
+  const key = await backupKey(password, unb64(e.salt), e.iterations);
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(e.iv) }, key, unb64(file.data));  // wrong password → throws
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+function saveBackup() {
   const name = T`finanxe-copia-${todayISO}.json`;
-  const blob = new Blob([JSON.stringify({ ...D, exported_at: new Date().toISOString() }, null, 1)], { type: "application/json" });
-  if (!await shareOrDownload(blob, name, T`Copia de Finanxe`, T`Copia guardada en Descargas`)) return;
-  D.last_backup = new Date().toISOString(); save(); render();
+  const done = async blob => {
+    if (!await shareOrDownload(blob, name, T`Copia de Finanxe`, T`Copia guardada en Descargas`)) return;
+    closeSheet(); D.last_backup = new Date().toISOString(); save(); render();
+  };
+  const json = () => JSON.stringify({ ...D, exported_at: new Date().toISOString() }, null, 1);
+  openSheet(T`Guardar copia`, `
+    <p class="sub">${T`Se crea un archivo con todos tus datos. Guárdalo <b>fuera de la tablet</b> (Drive, iCloud, WhatsApp o correo): si la pierdes o se borra, con ese archivo recuperas todo.`}</p>
+    <div class="field"><span>${T`Contraseña (opcional)`}</span><input id="pw" type="password" autocomplete="new-password">
+      <small>${T`Con contraseña, nadie más puede abrir el archivo aunque lo encuentre en tu correo o en la nube. Sin ella, cualquiera que tenga el archivo puede ver tus cuentas.`}</small></div>
+    <div class="field" id="pw2f" hidden><span>${T`Repite la contraseña`}</span><input id="pw2" type="password" autocomplete="new-password">
+      <small>${T`Anótala en un lugar seguro: si la olvidas, nadie puede abrir esta copia, ni siquiera tú.`}</small></div>
+    <button class="btn primary big" id="go">${T`Guardar copia`}</button>`, sh => {
+    const pw = $("#pw", sh), pw2 = $("#pw2", sh), go = $("#go", sh);
+    pw.oninput = () => { $("#pw2f", sh).hidden = !pw.value; go.textContent = pw.value ? T`Proteger y guardar` : T`Guardar copia`; };
+    go.onclick = async () => {
+      if (!pw.value) return done(new Blob([json()], { type: "application/json" }));
+      if (pw.value.length < 8) { pw.focus(); return toast(T`Usa una contraseña de al menos 8 caracteres`); }
+      if (pw.value !== pw2.value) { pw2.focus(); return toast(T`Las contraseñas no coinciden`); }
+      go.disabled = true; go.textContent = T`Protegiendo…`;
+      let blob;
+      try { blob = new Blob([JSON.stringify(await lockBackup(json(), pw.value))], { type: "application/json" }); }
+      catch { go.disabled = false; go.textContent = T`Proteger y guardar`; return toast(T`No se pudo proteger la copia`); }
+      // sharing needs a fresh tap: the work above may have used it up
+      go.disabled = false; go.textContent = T`Guardar archivo`;
+      $("#pw", sh).closest(".field").hidden = true; $("#pw2f", sh).hidden = true;
+      $(".sub", sh).textContent = T`Copia protegida lista ✓`;
+      go.onclick = () => done(blob);
+    };
+    pw.focus();
+  });
+}
+function askPassword(file) {
+  return new Promise(resolve => {
+    openSheet(T`Copia protegida`, `<p class="sub">${T`Esta copia tiene contraseña. Escríbela para abrirla.`}</p>
+      <div class="field"><span>${T`Contraseña`}</span><input id="pw" type="password" autocomplete="current-password"></div>
+      <button class="btn primary big" id="go">${T`Abrir copia`}</button>`, sh => {
+      const pw = $("#pw", sh), go = $("#go", sh);
+      const tryOpen = async () => {
+        if (!pw.value) return pw.focus();
+        go.disabled = true; go.textContent = T`Abriendo…`;
+        try { const data = await unlockBackup(file, pw.value); closeSheet(); resolve(data); }
+        catch (e) {
+          go.disabled = false; go.textContent = T`Abrir copia`;
+          if (e.message === "format") { closeSheet(); toast(T`Ese archivo no es una copia de Finanxe`); return resolve(null); }
+          toast(T`Contraseña incorrecta`); pw.select();
+        }
+      };
+      go.onclick = tryOpen;
+      pw.onkeydown = e => { if (e.key === "Enter") tryOpen(); };
+      $(".x", sh.parentNode).addEventListener("click", () => resolve(null));
+      pw.focus();
+    });
+  });
 }
 $("#filein").onchange = async e => {
   const f = e.target.files[0]; e.target.value = "";
   if (!f) return;
   let data;
   try { data = JSON.parse(await f.text()); } catch { return toast(T`Ese archivo no es una copia de Finanxe`); }
+  if (data?.app === "finanxe" && data.encrypted && !(data = await askPassword(data))) return;
   if (data?.app !== "finanxe" || !Array.isArray(data.accounts) || !Array.isArray(data.payments)) return toast(T`Ese archivo no es una copia de Finanxe`);
   migrateData(data);
   data = normalizeData(data);

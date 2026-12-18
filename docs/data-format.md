@@ -53,6 +53,21 @@ One JSON object, current format **2**. Names in the data are in English; texts t
 
 Months are always `YYYY-MM` strings, days `YYYY-MM-DD`. Amounts are whole numbers (Chilean pesos, no decimals).
 
+### Backup with a password
+
+A locked backup wraps the same document, encrypted on the device with Web Crypto:
+
+```json
+{ "app": "finanxe", "format": 2, "exported_at": "2026-12-18T12:00:00.000Z",
+  "encrypted": { "cipher": "AES-GCM", "kdf": "PBKDF2-SHA256", "iterations": 600000, "salt": "<base64, 16 bytes>", "iv": "<base64, 12 bytes>" },
+  "data": "<base64: AES-GCM ciphertext and tag of the backup JSON, UTF-8>" }
+```
+
+The key is 256 bits, derived from the password with PBKDF2-SHA256 over `salt` and `iterations`. Salt and IV are new
+for every backup. Opening checks `cipher`, `kdf` and that `iterations` is between 100,000 and 5,000,000 before
+deriving anything (a crafted file can't make the device work for minutes); a wrong password fails the GCM tag check.
+The decrypted document is then validated like any other backup. Only `exported_at` is readable without the password.
+
 ## Tables
 
 ### `categories`

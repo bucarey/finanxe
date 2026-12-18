@@ -51,7 +51,8 @@ deliberate choices to keep it small and private.
   counted as bills.
 - **Spreadsheet import:** download a template with your bills and months, fill it in Excel, Numbers or Google Sheets,
   and import it with a preview.
-- **Backups** to a file you keep (Drive, iCloud, WhatsApp, email), with a reminder every 30 days.
+- **Backups** to a file you keep (Drive, iCloud, WhatsApp, email), with a reminder every 30 days, optionally locked
+  with a password.
 - **Spanish and English**, chosen on first launch and changeable any time; a short tour for first-time users.
 
 ## Getting started
@@ -59,7 +60,8 @@ deliberate choices to keep it small and private.
 1. Open **https://bucarey.github.io/finanxe/** on the tablet or phone.
 2. Install it on the home screen:
    - **iPad / iPhone:** Safari → Share (⬆️) → "Add to Home Screen". Always open it from that icon: on iOS, a site
-     that isn't installed may lose its data after weeks without being opened.
+     that isn't installed may lose its data after weeks without being opened. The installed app doesn't see what was
+     entered in Safari: if you started there, save a backup first and open it in the installed app.
    - **Android:** Chrome → ⋮ menu → "Install app".
 3. Choose the language, tap the bills you pay, and (optionally) enter your monthly income.
 4. Each month, type what you paid and tap **Pay**.
@@ -68,7 +70,11 @@ deliberate choices to keep it small and private.
 
 ## Privacy
 
-- Data is stored only in the browser on the device (IndexedDB). Nothing is sent anywhere.
+- Data is stored only in the browser on the device (IndexedDB). Nothing is sent anywhere. The app asks the browser
+  to keep it even when space runs low, and **More** shows whether the browser agreed.
+- A backup can be locked with a password: it's encrypted on the device (AES-GCM, key from PBKDF2-SHA256 with 600,000
+  iterations, Web Crypto), so a copy left in email or the cloud can't be read. Without the password nobody can open
+  it, the author included.
 - The page's security policy (CSP) blocks connections to any other site and any inline code, so even a crafted
   backup file can't send data out or run code.
 - Publishing the app's code exposes no one's data: there is no server that holds any.
