@@ -38,6 +38,9 @@ y columnas que Finanxe de escritorio (`../TECHNICAL.md`, sección 3):
 - `categories[].bucket`: `need` / `want` / `save` (o vacío) y `budget: {on, need, want, save}`: la regla 50/30/20,
   igual que en el escritorio (`TECHNICAL.md` 4.7). Los datos sin estos campos se abren con la regla apagada.
 
+Una copia es un archivo que cualquiera podría modificar: al abrirla, cada campo se valida y se lleva a su tipo
+(`normalizeData`); lo que no tiene la forma esperada se descarta o toma un valor por defecto.
+
 **Formato 1** (hasta el 17-12-2026) tenía nombres en español (`frecuencia: "mensual"/"anual"`, `mes_anual`, `ahorro`,
 `icono` con claves como `casa`, `unico`, `extra_nota`, `compras`, `abonos`, `formato`, `nombre`…, la misma tabla de la
 sección 3.9 de `TECHNICAL.md`). La tablet los convierte sola (`migrateData` en `index.html`): los datos guardados, al

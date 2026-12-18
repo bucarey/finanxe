@@ -444,6 +444,45 @@ function migrateData(d) {
   d.format = DATA_FORMAT;
   return true;
 }
+// Every value that ends up in the page has the type and shape the app expects. A backup file is untrusted input:
+// without this, a crafted .json (a number field holding HTML, an odd id) could inject markup into the page.
+const YM_RE = /^\d{4}-(0[1-9]|1[0-2])$/, DAY_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const toInt = (v, def = 0) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? n : def; };
+const toStr = v => v == null ? "" : String(v).slice(0, 500);
+const idOrNull = v => v == null || v === "" ? null : toInt(v, null);
+const flag = v => v ? 1 : 0;
+const isoOrNull = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:?\d{2})?)?$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : null;
+function normalizeData(d) {
+  const arr = v => Array.isArray(v) ? v.filter(x => x && typeof x === "object" && !Array.isArray(x)) : [];
+  const b = d.budget || {}, parts = ["need", "want", "save"].map(k => Math.min(100, Math.max(0, toInt(b[k], -1))));
+  return {
+    app: "finanxe", format: DATA_FORMAT, owner_name: toStr(d.owner_name),
+    created_at: isoOrNull(d.created_at), modified_at: isoOrNull(d.modified_at), last_backup: isoOrNull(d.last_backup),
+    ...(isoOrNull(d.exported_at) ? { exported_at: d.exported_at } : {}),
+    categories: arr(d.categories).map(c => ({ id: toInt(c.id), name: toStr(c.name), sort: toInt(c.sort),
+      bucket: ["need", "want", "save"].includes(c.bucket) ? c.bucket : null })),
+    accounts: arr(d.accounts).map(a => ({ id: toInt(a.id), name: toStr(a.name), category_id: toInt(a.category_id),
+      kind: ["fixed", "variable", "automatic"].includes(a.kind) ? a.kind : "variable", default_amount: toInt(a.default_amount),
+      start_ym: YM_RE.test(a.start_ym) ? a.start_ym : thisYm, end_ym: YM_RE.test(a.end_ym) ? a.end_ym : null,
+      sort: toInt(a.sort), note: toStr(a.note), frequency: a.frequency === "yearly" ? "yearly" : "monthly",
+      yearly_month: a.yearly_month == null ? null : Math.min(12, Math.max(1, toInt(a.yearly_month, 1))),
+      is_savings: flag(a.is_savings), icon: iconKey(a.icon), one_off: flag(a.one_off), bank_id: idOrNull(a.bank_id) })),
+    payments: arr(d.payments).filter(p => YM_RE.test(p.ym)).map(p => ({ account_id: toInt(p.account_id), ym: p.ym, amount: toInt(p.amount),
+      paid: flag(p.paid), note: toStr(p.note), extra: toInt(p.extra), extra_note: toStr(p.extra_note) })),
+    income: arr(d.income).filter(i => YM_RE.test(i.ym)).map(i => ({ ym: i.ym, amount: toInt(i.amount) })),
+    purchases: arr(d.purchases).map(c => ({ id: toInt(c.id), account_id: idOrNull(c.account_id), person: toStr(c.person),
+      description: toStr(c.description), total: toInt(c.total), installments: Math.min(120, Math.max(1, toInt(c.installments, 1))),
+      first_month: YM_RE.test(c.first_month) ? c.first_month : thisYm, note: toStr(c.note), created_at: toStr(c.created_at) })),
+    repayments: arr(d.repayments).filter(r => DAY_RE.test(r.date)).map(r => ({ id: toInt(r.id), purchase_id: toInt(r.purchase_id),
+      date: r.date, amount: toInt(r.amount), note: toStr(r.note) })),
+    banks: arr(d.banks).map(x => ({ id: toInt(x.id), name: toStr(x.name), is_main: flag(x.is_main), is_income: flag(x.is_income),
+      fee: toInt(x.fee), fee_account_id: idOrNull(x.fee_account_id), closed: flag(x.closed), note: toStr(x.note), sort: toInt(x.sort) })),
+    transfers: arr(d.transfers).filter(r => YM_RE.test(r.ym)).map(r => ({ ym: r.ym, bank_id: toInt(r.bank_id), amount: toInt(r.amount),
+      done_on: DAY_RE.test(r.done_on) ? r.done_on : todayISO })),
+    budget: { on: !!b.on, ...(parts.every(v => v >= 0) && parts[0] + parts[1] + parts[2] === 100
+      ? { need: parts[0], want: parts[1], save: parts[2] } : { need: 50, want: 30, save: 20 }) },
+  };
+}
 function migrateIcons(data) {
   let changed = false;
   for (const a of data?.accounts || []) { const k = iconKey(a.icon); if (a.icon !== k) { a.icon = k; changed = true; } }
@@ -1045,7 +1084,7 @@ function paintTransfers() {
   $$("[data-tb]", el).forEach(it => {
     const id = +it.dataset.tb, x = t.a.find(y => y.b.id === id);
     if ($("[data-tundo]", it)) $("[data-tundo]", it).onclick = () => { D.transfers = D.transfers.filter(r => !(r.ym === ym && r.bank_id === id)); save(); paintTransfers(); };
-    if ($("[data-tdo]", it)) $("[data-tdo]", it).onclick = () => openSheet(`¿Cuánto transferiste a ${esc(x.b.name)}?`, `
+    if ($("[data-tdo]", it)) $("[data-tdo]", it).onclick = () => openSheet(`¿Cuánto transferiste a ${x.b.name}?`, `
         <p class="sub">${x.lines.map(l => `${esc(l.name)}: ${clp(l.amount)}`).join(" · ")}</p>
         <div class="field"><input id="v" class="money" inputmode="numeric" value="${clp(x.due)}"></div>
         <button class="btn primary big" id="ok">Listo, transferido</button>`, sh => {
@@ -1191,9 +1230,10 @@ function accountForm(a, startYm = thisYm) {
       const bank_id = $("#bank", sh) ? (+$("#bank", sh).value || null) : (a?.bank_id ?? null);
       const fee = a && D.banks.find(b => b.fee_account_id === a.id);
       const from_ym = a ? $("#from", sh).value : startYm;
-      if (a && from_ym < firstMonth()) return toast(`Tu registro empieza en ${ymLabel(firstMonth())}: para ir más atrás usa "‹" en el mes y "Agregar mes"`);
-      if (firstPaid && from_ym > firstPaid) return toast(`Tiene pagos anotados desde ${ymLabel(firstPaid)}: elige ese mes o uno anterior`);
-      if (a && a.end_ym && from_ym > a.end_ym) return toast(`Dejó de pagarse en ${ymLabel(a.end_ym)}: elige un mes anterior`);
+      const moved = a && from_ym !== a.start_ym;
+      if (moved && from_ym < firstMonth()) return toast(`Tu registro empieza en ${ymLabel(firstMonth())}: para ir más atrás usa "‹" en el mes y "Agregar mes"`);
+      if (moved && firstPaid && from_ym > firstPaid) return toast(`Tiene pagos anotados desde ${ymLabel(firstPaid)}: elige ese mes o uno anterior`);
+      if (moved && a.end_ym && from_ym > a.end_ym) return toast(`Dejó de pagarse en ${ymLabel(a.end_ym)}: elige un mes anterior`);
       if (a) a.start_ym = from_ym;
       if (a) Object.assign(a, { name, icon, frequency: freq, yearly_month: month, is_savings: is_savings ? 1 : 0, bank_id, default_amount: fee ? a.default_amount : goal, category_id: is_savings ? catId("Ahorro") : a.category_id });
       else { const tpl = TEMPLATES.find(t => t[0].toLowerCase() === name.toLowerCase()); Object.assign(newAccount({ name, icon, cat: tpl ? tpl[2] : "Personal", yearly_month: month || 0, is_savings, goal, from_ym }), { bank_id }); }
@@ -1238,11 +1278,10 @@ $("#filein").onchange = async e => {
   try { data = JSON.parse(await f.text()); } catch { return toast("Ese archivo no es una copia de Finanxe"); }
   if (data?.app !== "finanxe" || !Array.isArray(data.accounts) || !Array.isArray(data.payments)) return toast("Ese archivo no es una copia de Finanxe");
   migrateData(data);
+  data = normalizeData(data);
   const when = data.exported_at ? new Date(data.exported_at).toLocaleDateString("es-CL") : "sin fecha";
   if (D && !confirm(`¿Reemplazar los datos de esta tablet por la copia del ${when}? Lo que no esté en la copia se pierde.`)) return;
   delete data.exported_at;
-  data.budget ||= { on: false, need: 50, want: 30, save: 20 };
-  migrateIcons(data);
   D = data; await save(); state.view = "month"; state.ym = thisYm; render();
   toast("Copia abierta ✓");
 };
@@ -1251,9 +1290,10 @@ $("#filein").onchange = async e => {
 (async () => {
   D = await store.get();
   if (D) {
-    const converted = migrateData(D), icons = migrateIcons(D);
-    D.banks ||= []; D.transfers ||= []; D.budget ||= { on: false, need: 50, want: 30, save: 20 };
-    if (converted || icons) await store.put(D);
+    migrateData(D);
+    const before = JSON.stringify(D);
+    D = normalizeData(D);
+    if (JSON.stringify(D) !== before) await store.put(D);
   }
   if (D) state.view = "month";
   render();
