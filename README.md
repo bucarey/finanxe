@@ -12,8 +12,10 @@ Made for people who don't keep records and aren't into technology: big buttons, 
 - **Manual backup:** "More → Save backup" creates a `.json` file that you share
   (Drive, iCloud, WhatsApp, email) or that lands in Downloads. "Open a backup" restores it.
   The app reminds you to save a backup every 30 days.
-- **Spanish and English.** On first launch it follows the device language; change it on the welcome screen or in
-  "More → Language" (saved on the device, `localStorage` key `fx-lang`).
+- **Spanish and English.** The first screen asks for the language; from then on it stays (saved on the device,
+  `localStorage` key `fx-lang`, and in the data, `lang`, so it survives a restore). Change it any time in "More → Language".
+- **Short tour** after the welcome (4 cards: enter payments, see how you're doing, loans, backup). It can be seen again in
+  "More → Help".
 
 ## Screens
 | Tab | What it does |
@@ -34,7 +36,7 @@ and columns as desktop Finanxe (`../TECHNICAL.md`, section 3):
 
 - `accounts`: `frequency` (`monthly` / `yearly`), `yearly_month`, `is_savings`, `kind`, `default_amount`, `start_ym`, `end_ym`, `bank_id`, `due_day` (1–31 or `null`), `autopay` (0/1).
   Savings: `goal_total` (or `null`), `goal_ym` (`YYYY-MM` or `null`), `goal_base`.
-  Root: `due_next` (0/1, "When you pay"), `review_done` (the last month whose "How it went" card was closed).
+  Root: `lang` (`es` / `en`), `due_next` (0/1, "When you pay"), `review_done` (the last month whose "How it went" card was closed).
   Tablet only: `icon` (key of a built-in SVG icon: `house`, `light`, `water`…) and `one_off`
   (1 = an "other expense" for a single month, with `start_ym = end_ym` and `payments.extra = amount`).
   Bills are variable (they suggest the previous amount), except a bank fee, which is created with

@@ -205,3 +205,10 @@ nav.tabs .i { font-size: 30px; line-height: 1; }
 .item.transfer.done { background: #e3fff3; }
 .item.transfer .nm small { overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* tour */
+.tour { text-align: center; }
+.tour .hero { display: inline-grid; place-items: center; width: 84px; height: 84px; background: var(--yellow); border: var(--bw) solid #000; border-radius: 20px; box-shadow: var(--sh); }
+.tour .hero svg { width: 46px; height: 46px; }
+.tour h3 { font-size: 24px; margin: 16px 0 6px; }
+.tour p { font-size: 19px; line-height: 1.5; margin: 0 0 18px; }
+.tour .row-btns { text-align: left; }

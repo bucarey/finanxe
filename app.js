@@ -52,7 +52,7 @@ const emptyData = () => ({
     .map(([name, bucket], i) => ({ id: i + 1, name, sort: i + 1, bucket })),
   accounts: [], payments: [], income: [], purchases: [], repayments: [], banks: [], transfers: [],
   budget: { on: false, need: 50, want: 30, save: 20 },
-  due_next: 0, review_done: null,
+  due_next: 0, review_done: null, lang: LANG,
 });
 const nextId = arr => arr.reduce((m, x) => Math.max(m, x.id), 0) + 1;
 // a category by name; the default ones match in either language ("Ahorro" finds "Savings"), so switching language
@@ -146,7 +146,7 @@ function loanStatus(c, ref = thisYm) {
 }
 const STATUS_LABEL = { paid: T`Pagó todo ✓`, overdue: T`Atrasado`, this_month: T`Cuota del mes`, up_to_date: T`Al día` };
 function reminderText(c) {
-  const p = [T`Hola ${c.person}! Te recuerdo lo de "${c.description}".`];
+  const p = [T`¡Hola ${c.person}! Te recuerdo lo de "${c.description}".`];
   if (c.overdue > 0) p.push(c.month_installment ? T`Tienes ${clp(c.overdue)} atrasado, más la cuota ${c.month_installment.n} de ${c.installments} de este mes: en total ${clp(c.due_now)}.`
     : T`Tienes ${clp(c.overdue)} atrasado: en total ${clp(c.due_now)}.`);
   else if (c.due_now > 0 && c.month_installment) p.push(T`Este mes corresponde la cuota ${c.month_installment.n} de ${c.installments}: ${clp(c.due_now)}.`);
@@ -278,6 +278,7 @@ function normalizeData(d) {
     budget: { on: !!b.on, ...(parts.every(v => v >= 0) && parts[0] + parts[1] + parts[2] === 100
       ? { need: parts[0], want: parts[1], save: parts[2] } : { need: 50, want: 30, save: 20 }) },
     due_next: flag(d.due_next), review_done: YM_RE.test(d.review_done) ? d.review_done : null,
+    lang: LANGS[d.lang] ? d.lang : null,
   };
 }
 function migrateIcons(data) {
@@ -353,7 +354,45 @@ function render() {
 }
 
 // ================================================================ WELCOME
+// ---- tour: four cards on how to use it (after the welcome, and from More → Help)
+function tour(i = 0) {
+  const steps = [
+    ["calendar", T`Anota lo que pagas`, T`En <b>Mes</b> está cada cuenta. Escribe cuánto pagaste y toca <b>Pagar</b>. El número en gris es lo del mes pasado: si es igual, solo toca <b>Pagar</b>.`],
+    ["chart", T`Mira cómo vas`, T`Arriba ves tu <b>ingreso</b>, lo que <b>gastaste</b> y lo que <b>te queda</b>. En <b>Resumen</b> comparas con otros meses y ves en qué se te va más.`],
+    ["people", T`Si alguien te debe`, T`En <b>Préstamos</b> anota lo que alguien compró con tu tarjeta y cada cuota que te devuelve. Así sabes quién está al día.`],
+    ["save", T`Guarda una copia`, T`Tus datos están solo en esta tablet. En <b>Más → Guardar copia</b> haces un respaldo. Ahí también cambias tus cuentas y el idioma.`],
+  ];
+  const [ic, title, text] = steps[i], last = i === steps.length - 1;
+  openSheet(T`Cómo se usa`, `<div class="tour"><div class="hero">${svg(ic)}</div><h3>${title}</h3><p>${text}</p>
+    <div class="steps">${steps.map((_, k) => `<i class="${k <= i ? "on" : ""}"></i>`).join("")}</div>
+    <div class="row-btns">${i ? `<button class="btn" id="tback">${T`Atrás`}</button>` : `<button class="btn" id="tskip">${T`Saltar`}</button>`}
+      <button class="btn primary" style="flex:1" id="tnext">${last ? T`¡Entendido!` : T`Siguiente`}</button></div></div>`, sh => {
+    $("#tnext", sh).onclick = () => last ? closeSheet() : tour(i + 1);
+    if ($("#tback", sh)) $("#tback", sh).onclick = () => tour(i - 1);
+    if ($("#tskip", sh)) $("#tskip", sh).onclick = closeSheet;
+    $("#tnext", sh).focus();
+  });
+}
+// language: chosen once (first screen) and kept on the device and in the data; switch any time in More
+async function chooseLang(l) {
+  if (!LANGS[l]) return;
+  rememberLang(l); state.langPicked = true;
+  if (D && D.lang !== l) { D.lang = l; await save(); }
+  if (l !== LANG) location.reload();
+  else render();
+}
+function wireLang() { $$("#lang button, [data-lang]").forEach(b => b.onclick = () => chooseLang(b.dataset.v || b.dataset.lang)); }
+function viewLangPick() {
+  // shown in both languages: nothing is chosen yet
+  $("#app").innerHTML = `<div class="welcome"><div class="card"><div class="hero"><img src="icon.svg" alt="" width="84" height="84"></div>
+    <h1 style="text-align:center">Idioma · Language</h1>
+    <div class="row-btns" style="flex-direction:column;gap:14px;margin-top:10px">
+      <button class="btn primary big" data-lang="es" lang="es">Español</button><button class="btn primary big" data-lang="en" lang="en">English</button></div>
+    <p class="muted" style="text-align:center;margin:16px 0 0"><span lang="es">Puedes cambiarlo después en Más.</span><br><span lang="en">You can change it later in More.</span></p></div></div>`;
+  wireLang();
+}
 function viewWelcome() {
+  if (!LANG_CHOSEN && !state.langPicked) return viewLangPick();
   const p = state.step, steps = `<div class="steps">${[1, 2, 3].map(i => `<i class="${i <= p ? "on" : ""}"></i>`).join("")}</div>`;
   let h = `<div class="welcome">${steps}`;
   if (p === 1) {
@@ -370,7 +409,7 @@ function viewWelcome() {
       ${[...state.picked].filter(n => !TEMPLATES.some(t => t[0] === n)).map(n => `<span class="tag" style="margin:0 6px 6px 0;display:inline-block;font-size:14px">${esc(n)}</span>`).join("")}
       <div class="row-btns" style="margin-top:12px"><button class="btn" id="back">${T`Atrás`}</button><button class="btn primary" style="flex:1" id="next">${T`Siguiente (${state.picked.size})`}</button></div></div>`;
   } else {
-    h += `<div class="card"><h1>${T`¿Cuánto entra al mes?`}</h1><p class="sub">${T`Tu sueldo u otros ingresos. Sirve para saber cuánto te queda. Puedes dejarlo en blanco.`}</p>
+    h += `<div class="card"><h1>${T`¿Cuál es tu ingreso mensual?`}</h1><p class="sub">${T`Tu sueldo u otros ingresos. Sirve para saber cuánto te queda. Puedes dejarlo en blanco.`}</p>
       <div class="field"><input id="income" class="money" inputmode="numeric" placeholder="$0" value="${state.income_amt ? clp(state.income_amt) : ""}"></div>
       <div class="row-btns"><button class="btn" id="back">${T`Atrás`}</button><button class="btn primary" style="flex:1" id="next">${T`¡Listo!`}</button></div></div>`;
   }
@@ -398,7 +437,7 @@ function viewWelcome() {
     if (inc) D.income.push({ ym: thisYm, amount: inc });
     await save();
     state.view = "month"; render();
-    toast(T`¡Listo! Anota lo que vas pagando`);
+    tour();
   };
 }
 
@@ -480,7 +519,7 @@ function reviewCard(ym) {
   const savs = activeAccounts(ym).filter(a => a.is_savings), step = inc ? Math.max(5000, Math.round(inc * 0.01 / 5000) * 5000) : 10000;
   const m = monIn(+prev.slice(5) - 1), now_ = monIn(+ym.slice(5) - 1);
   const vs = dp ? ` (${dp > 0 ? "▲" : "▼"} ${T`${Math.abs(dp)}% vs ${monIn(+ymAdd(prev, -1).slice(5) - 1)}`})` : "";
-  const savedTxt = !saved ? T`no guardaste nada` : sp != null ? T`guardaste <b>${clp(saved)}</b>, el ${sp}% de lo que entró` : T`guardaste <b>${clp(saved)}</b>`;
+  const savedTxt = !saved ? T`no guardaste nada` : sp != null ? T`guardaste <b>${clp(saved)}</b>, el ${sp}% de tu ingreso` : T`guardaste <b>${clp(saved)}</b>`;
   return `<div class="card review" id="review"><h2>${T`Cómo te fue en ${m}`}</h2>
     <p>${T`Gastaste <b>${clp(spent)}</b>${vs} y ${savedTxt}.`}</p>
     ${savs.map(a => ({ a, g: goalStatus(a, ym) })).filter(x => x.g).map(x => `<p><b>${esc(x.a.name)}:</b> ${goalText(x.g)}${goalBar(x.g)}</p>`).join("")}
@@ -612,9 +651,9 @@ function paintSummary() {
   const leftOver = inc.amount + collected - total - saved;
   const prevTot = spentIn(ymAdd(ym, -1)), d = pct(total, prevTot), unrecordedN = unrecorded(ym);
   $("#summary").innerHTML = `<div class="summary">
-      <button class="sbox" id="inc"><div class="k">${T`Entró`} ${svg("pencil")}</div><div class="v">${clp(inc.amount)}</div><div class="d">${inc.set ? T`toca para cambiar` : inc.amount ? T`igual que el mes pasado · toca para cambiar` : T`toca para anotarlo`}${collected ? `<br>${T`+ ${clp(collected)} que te pagaron`}` : ""}</div></button>
+      <button class="sbox" id="inc"><div class="k">${T`Ingreso`} ${svg("pencil")}</div><div class="v">${clp(inc.amount)}</div><div class="d">${inc.set ? T`toca para cambiar` : inc.amount ? T`igual que el mes pasado · toca para cambiar` : T`toca para anotarlo`}${collected ? `<br>${T`+ ${clp(collected)} que te pagaron`}` : ""}</div></button>
       <div class="sbox"><div class="k">${T`Gastaste`}</div><div class="v">${clp(total)}</div><div class="d">${unrecordedN ? T`faltan ${unrecordedN} por anotar` : d != null && total && prevTot ? T`${`<span class="${d > 0 ? "up" : "down"}">${d > 0 ? "▲" : "▼"} ${Math.abs(d).toFixed(0)}%</span>`} vs mes pasado` : T`este mes`}${saved ? `<br>${svg("savings")} ${T`guardaste ${clp(saved)}`}` : ""}</div></div>
-      <div class="sbox"><div class="k">${T`Te queda`}</div><div class="v ${leftOver < 0 ? "neg" : ""}">${clp(leftOver)}</div><div class="d">${leftOver < 0 ? T`gastaste más de lo que entró` : T`de lo que entró`}</div></div>
+      <div class="sbox"><div class="k">${T`Te queda`}</div><div class="v ${leftOver < 0 ? "neg" : ""}">${clp(leftOver)}</div><div class="d">${leftOver < 0 ? T`gastaste más que tu ingreso` : T`de tu ingreso`}</div></div>
     </div>
     <div class="card" style="padding:14px 16px">
       <div class="progress"><i style="width:${expected ? Math.min(100, paid_sum / expected * 100) : 0}%"></i></div>
@@ -622,7 +661,7 @@ function paintSummary() {
     </div>`;
   paintBudget();
   paintTransfers();
-  $("#inc").onclick = () => openSheet(T`¿Cuánto entró este mes?`, `<p class="sub">${T`Tu sueldo u otros ingresos de ${ymIn(ym)}.`}</p>
+  $("#inc").onclick = () => openSheet(T`¿Cuál fue tu ingreso este mes?`, `<p class="sub">${T`Tu sueldo u otros ingresos de ${ymIn(ym)}.`}</p>
       <div class="field"><input id="v" class="money" inputmode="numeric" placeholder="$0" value="${inc.amount ? clp(inc.amount) : ""}"></div>
       <button class="btn primary big" id="ok">${T`Guardar`}</button>`, sh => {
     $("#v", sh).focus();
@@ -695,7 +734,7 @@ function viewSummary() {
     if (ms.length) {
       const tot = { need: 0, want: 0, save: 0, none: 0 }; let inc = 0;
       for (const m of ms) { inc += incomeFor(m).amount; const b = bucketTotals(m, false); for (const k in tot) tot[k] += b[k]; }
-      h += `<div class="card"><h2>${T`Tu ${Y} con la regla ${D.budget.need}/${D.budget.want}/${D.budget.save}`}</h2><p class="sub">${ms.length > 1 ? T`De todo lo que entró en ${ms.length} meses.` : T`De todo lo que entró en 1 mes.`}</p>${BUCKETS.map(k => budgetRow(k, tot[k], inc)).join("")}</div>`;
+      h += `<div class="card"><h2>${T`Tu ${Y} con la regla ${D.budget.need}/${D.budget.want}/${D.budget.save}`}</h2><p class="sub">${ms.length > 1 ? T`De todo tu ingreso en ${ms.length} meses.` : T`De tu ingreso de 1 mes.`}</p>${BUCKETS.map(k => budgetRow(k, tot[k], inc)).join("")}</div>`;
     }
   }
   // savings and yearly payments
@@ -849,16 +888,16 @@ function paintBudget() {
   const ym = state.ym, inc = incomeFor(ym).amount, b = D.budget;
   const tot = bucketTotals(ym, true), est = unrecorded(ym) > 0;
   el.innerHTML = `<div class="card" style="padding:16px 18px"><h2 style="margin:0 0 4px">${T`Regla ${b.need}/${b.want}/${b.save}`}</h2>
-    ${inc ? `<p class="sub" style="margin:0">${est ? T`Estimado con lo que falta por anotar.` : T`Cómo se repartió lo que entró.`} ${T`De cada $100: <b>$${Math.round(tot.need / inc * 100)}</b> en necesidades, <b>$${Math.round(tot.want / inc * 100)}</b> en gustos y <b>$${Math.round(tot.save / inc * 100)}</b> ahorrados.`}</p>
+    ${inc ? `<p class="sub" style="margin:0">${est ? T`Estimado con lo que falta por anotar.` : T`Cómo se repartió tu ingreso.`} ${T`De cada $100: <b>$${Math.round(tot.need / inc * 100)}</b> en necesidades, <b>$${Math.round(tot.want / inc * 100)}</b> en gustos y <b>$${Math.round(tot.save / inc * 100)}</b> ahorrados.`}</p>
       ${BUCKETS.map(k => budgetRow(k, tot[k], inc)).join("")}
       ${tot.none ? `<p class="sub" style="margin:12px 0 0">${T`${clp(tot.none)} en categorías sin parte: elígela en <b>Más</b>.`}</p>` : ""}`
-      : `<p class="sub" style="margin:0">${T`Anota cuánto entró este mes (arriba, en "Entró") para ver cómo se reparte.`}</p>`}</div>`;
+      : `<p class="sub" style="margin:0">${T`Anota tu ingreso del mes (arriba, en "Ingreso") para ver cómo se reparte.`}</p>`}</div>`;
 }
 function budgetCard() {
   const b = D.budget, used = new Set(D.accounts.filter(a => !a.is_savings && (!a.end_ym || a.end_ym >= thisYm)).map(a => a.category_id));
   const cats = D.categories.filter(c => used.has(c.id)).sort((x, y) => x.sort - y.sort);
   return `<div class="card"><h2>${T`Regla ${b.need}/${b.want}/${b.save}`}</h2>
-    <p class="sub">${T`Una guía para repartir lo que entra al mes: una parte para lo <b>necesario</b> (casa, cuentas, transporte, salud), otra para los <b>gustos</b> y otra para <b>ahorrar</b>. Opcional.`}</p>
+    <p class="sub">${T`Una guía para repartir tu ingreso del mes: una parte para lo <b>necesario</b> (casa, cuentas, transporte, salud), otra para los <b>gustos</b> y otra para <b>ahorrar</b>. Opcional.`}</p>
     <div class="field"><span>${T`¿Usar la regla?`}</span><div class="seg" id="bon"><button data-v="0">${T`No`}</button><button data-v="1">${T`Sí`}</button></div></div>
     ${b.on ? `<div class="field"><span>${T`Porcentajes (necesario / gustos / ahorro)`}</span><div class="seg" id="bpre">${BUDGET_PRESETS.map(p => `<button data-v="${p}">${p.join("/")}</button>`).join("")}</div>
       <small>${T`50/30/20 es la más usada. Si la casa pesa mucho, 60/20/20 o 70/20/10.`}</small></div>
@@ -973,7 +1012,7 @@ function bankForm(b) {
   const others = D.accounts.filter(a => !a.one_off && !a.is_savings && !a.end_ym && a.id !== f.fee_account_id);
   const current = f.fee_account_id && acc(f.fee_account_id);
   openSheet(b ? T`Cambiar banco` : T`Nuevo banco`, `
-    <div class="field"><span>${T`Nombre`}</span><input id="n" type="text" placeholder="${T`Ej: BancoEstado cuenta RUT`}" value="${esc(f.name)}"></div>
+    <div class="field"><span>${T`Nombre`}</span><input id="n" type="text" placeholder="${T`Ej: BancoEstado CuentaRUT`}" value="${esc(f.name)}"></div>
     <div class="field"><span>${T`Mantención al mes (opcional)`}</span><input id="fee" class="money" inputmode="numeric" placeholder="$0" value="${f.fee ? clp(f.fee) : ""}"><small>${T`Se suma cada mes como una cuenta más, para que la marques pagada.`}</small></div>
     <div class="field" id="feef"><span>${T`La mantención se anota en`}</span><select id="feeacc"><option value="">${current ? esc(current.name) : T`una cuenta nueva`}</option>${others.map(a => `<option value="${a.id}">${T`la cuenta que ya tengo: ${esc(a.name)}`}</option>`).join("")}</select></div>
     <div class="field"><span>${T`¿Pagas casi todo desde este banco?`}</span><div class="seg" id="main"><button data-v="1">${T`Sí, es el principal`}</button><button data-v="0">${T`No`}</button></div></div>
@@ -1045,6 +1084,7 @@ function viewMore() {
   ${standalone() ? "" : `<div class="card"><h2>${svg("install")} ${T`Instalar en la pantalla de inicio`}</h2><p class="sub">${T`Así se abre como una app, funciona sin internet y tus datos quedan más seguros.`}</p>
     <button class="btn" id="install">${installEvt ? T`Instalar ahora` : T`Ver cómo instalar`}</button></div>`}
   <div class="card"><h2>${T`Idioma`}</h2>${langSwitch()}</div>
+  <div class="card"><h2>${T`Ayuda`}</h2><p class="sub">${T`Un recorrido corto por lo principal.`}</p><button class="btn" id="tour">${T`Ver cómo se usa`}</button></div>
   <div class="card"><h2>${svg("lock")} ${T`Privacidad`}</h2><p style="margin:0">${T`Finanxe no tiene cuentas de usuario ni servidor: lo que anotas queda <b>solo en este equipo</b> y nunca se envía a internet. Por eso es importante guardar copias.`}</p></div>
   <div class="card"><h2>${T`Tu nombre`}</h2><div style="display:flex;gap:10px"><input id="name" type="text" value="${esc(D.owner_name)}" placeholder="${T`Opcional`}"><button class="btn" id="savename">${T`Guardar`}</button></div></div>
   <div class="card" style="background:#ffe3e3"><h2>${T`Borrar todo`}</h2><p class="sub">${T`Elimina todos los datos de esta tablet. Guarda una copia antes.`}</p><button class="btn danger" id="reset">${T`Borrar todos mis datos`}</button></div>
@@ -1057,6 +1097,7 @@ function viewMore() {
   $("#addbank").onclick = () => bankForm();
   wireBudget();
   wireLang();
+  $("#tour").onclick = () => tour();
   $$("#dnext button").forEach(x => { x.classList.toggle("on", x.dataset.v === String(D.due_next)); x.onclick = () => { D.due_next = +x.dataset.v; save(); render(); toast(T`Listo`); }; });
   $$("[data-bank]").forEach(it => it.onclick = it.onkeydown = e => { if (e.type === "keydown" && e.key !== "Enter") return; bankForm(D.banks.find(b => b.id === +it.dataset.bank)); });
   $$(".settings .item[data-a]").forEach(it => it.onclick = it.onkeydown = e => { if (e.type === "keydown" && e.key !== "Enter") return; accountForm(acc(+it.dataset.a)); });
@@ -1193,11 +1234,11 @@ function sheetTemplate() {
     <div class="field"><span>${T`Meses`}</span><div style="display:flex;gap:10px;align-items:center"><select id="from">${monthOptions(ymAdd(thisYm, -5), -36, 0)}</select> ${T`a`} <select id="to">${monthOptions(thisYm, -36, 12)}</select></div></div>
     <div class="field"><span>${T`Cuentas (toca para quitar o sumar)`}</span><div class="chips" id="pk"></div></div>
     <div class="field"><span>${T`¿Otra? Escríbela y toca Agregar`}</span><div style="display:flex;gap:10px"><input id="other" type="text" placeholder="${T`Ej: Clases de piano`}"><button class="btn" id="addother">${T`Agregar`}</button></div></div>
-    <div class="field"><span>${T`¿Incluir lo que entró cada mes?`}</span><div class="seg" id="inc"><button data-v="1">${T`Sí`}</button><button data-v="0">${T`No`}</button></div></div>
+    <div class="field"><span>${T`¿Incluir el ingreso de cada mes?`}</span><div class="seg" id="inc"><button data-v="1">${T`Sí`}</button><button data-v="0">${T`No`}</button></div></div>
     <button class="btn primary big" id="dl">${T`Descargar planilla`}</button>
     <div class="card" style="margin-top:18px"><h2>${T`Cómo llenarla`}</h2><ul class="sub" style="margin:0;padding-left:20px;line-height:1.5">
       ${T`<li>Escribe el monto pagado en cada mes (con o sin $ y puntos). Lo que ya tenías anotado viene lleno.</li>
-      <li>Vacío = no se toca. <b>0</b> = "no corresponde este mes".</li>
+      <li>Vacío = no se toca. <b>0</b> = "no aplica este mes".</li>
       <li>Los meses pasados quedan como <b>pagados</b>; el mes en curso y los siguientes, solo anotados.</li>
       <li>Puedes agregar filas con cuentas nuevas (nombre y categoría) o columnas de otros meses.</li>
       <li>Guárdala como <b>CSV</b> (en Excel: Guardar como → CSV; en Numbers: Exportar → CSV).</li>`}</ul></div>
@@ -1293,8 +1334,8 @@ $("#csvin").onchange = async e => {
   const months = [...plan.months].sort(), from = ymIn(months[0]), to = ymIn(months[months.length - 1]);
   openSheet(T`Importar planilla`, `<p style="font-size:18px">${n === 1 ? T`Encontré <b>1 monto</b> entre ${from} y ${to}.` : T`Encontré <b>${n} montos</b> entre ${from} y ${to}.`}</p>
     <ul class="sub" style="line-height:1.6;padding-left:20px">
-      ${plan.payments.length ? `<li>${T`${plan.payments.length} de cuentas`}${plan.payments.some(p => p.ym < thisYm && p.amount) ? ` ${T`(los meses pasados quedan como pagados)`}` : ""}</li>` : ""}
-      ${plan.income.length ? `<li>${T`${plan.income.length} de lo que entró`}</li>` : ""}
+      ${plan.payments.length ? `<li>${T`${plan.payments.length} montos de cuentas`}${plan.payments.some(p => p.ym < thisYm && p.amount) ? ` ${T`(los meses pasados quedan como pagados)`}` : ""}</li>` : ""}
+      ${plan.income.length ? `<li>${T`${plan.income.length} montos de ingreso`}</li>` : ""}
       ${plan.newAccounts.length ? `<li>${T`Cuentas nuevas: <b>${plan.newAccounts.map(a => esc(a.name)).join(", ")}</b>`}</li>` : ""}
       ${plan.replaced ? `<li>${plan.replaced === 1 ? T`<b>1 monto ya anotado cambia</b> por el de la planilla` : T`<b>${plan.replaced} montos ya anotados cambian</b> por el de la planilla`}</li>` : ""}
       ${plan.ignored ? `<li>${plan.ignored === 1 ? T`1 monto no se usa: cuentas anuales fuera de su mes, o después de que dejaste de pagarlas` : T`${plan.ignored} montos no se usan: cuentas anuales fuera de su mes, o después de que dejaste de pagarlas`}</li>` : ""}
@@ -1338,7 +1379,13 @@ $("#filein").onchange = async e => {
     D = normalizeData(D);
     if (JSON.stringify(D) !== before) await store.put(D);
   }
-  if (D) state.view = "month";
+  if (D) {
+    // keep the language: a device that never chose one takes the data's, or fixes the one it's showing now
+    if (!LANG_CHOSEN && D.lang && D.lang !== LANG) { rememberLang(D.lang); location.reload(); return; }
+    if (!LANG_CHOSEN) rememberLang(LANG);
+    if (D.lang !== LANG) { D.lang = LANG; await store.put(D); }
+    state.view = "month";
+  }
   render();
   if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 })();

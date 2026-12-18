@@ -8,6 +8,7 @@ const LANG = (() => {
   try { const l = localStorage.getItem("fx-lang"); if (LANGS[l]) return l; } catch {}
   return /^es\b/i.test(navigator.language || "") ? "es" : "en";
 })();
+const LANG_CHOSEN = (() => { try { return !!LANGS[localStorage.getItem("fx-lang")]; } catch { return false; } })();
 const LOCALE = LANG === "es" ? "es-CL" : "en-US";
 const MONTH_NAMES = {
   es: ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"],
@@ -26,13 +27,8 @@ function T(strs, ...vals) {
   for (let i = 0; i < vals.length; i++) key += `{${i}}` + strs[i + 1];
   return tr(key).replace(/\{(\d+)\}/g, (m, i) => i < vals.length ? vals[+i] : m);
 }
-function setLang(l) {
-  if (!LANGS[l] || l === LANG) return;
-  try { localStorage.setItem("fx-lang", l); } catch {}
-  location.reload();
-}
+function rememberLang(l) { try { localStorage.setItem("fx-lang", l); } catch {} }
 const langSwitch = () => `<div class="seg" id="lang">${Object.entries(LANGS).map(([k, n]) => `<button data-v="${k}" lang="${k}" class="${k === LANG ? "on" : ""}">${n}</button>`).join("")}</div>`;
-function wireLang() { document.querySelectorAll("#lang button").forEach(b => b.onclick = () => setLang(b.dataset.v)); }
 
 // The default categories exist in both languages: "Ahorro" and "Savings" are the same one, so changing
 // language never duplicates them. catNames gives both spellings; catLocal the one to create now.
@@ -63,6 +59,18 @@ const EN = {
   "Colegio / jardín": "School / daycare", "Salud / Isapre": "Health insurance", "Seguro": "Insurance", "Gimnasio": "Gym", "Mascota": "Pet",
   "Permiso de circulación": "Car registration",
 
+  // ---- tour
+  "Cómo se usa": "How it works", "Saltar": "Skip", "Siguiente": "Next", "¡Entendido!": "Got it!",
+  "Anota lo que pagas": "Enter what you pay",
+  "En <b>Mes</b> está cada cuenta. Escribe cuánto pagaste y toca <b>Pagar</b>. El número en gris es lo del mes pasado: si es igual, solo toca <b>Pagar</b>.": "<b>Month</b> has each of your bills. Type how much you paid and tap <b>Pay</b>. The gray number is last month's: if it's the same, just tap <b>Pay</b>.",
+  "Mira cómo vas": "See how you're doing",
+  "Arriba ves tu <b>ingreso</b>, lo que <b>gastaste</b> y lo que <b>te queda</b>. En <b>Resumen</b> comparas con otros meses y ves en qué se te va más.": "At the top you see your <b>income</b>, what you <b>spent</b> and what's <b>left over</b>. In <b>Summary</b> you compare with other months and see where most of it goes.",
+  "Si alguien te debe": "If someone owes you",
+  "En <b>Préstamos</b> anota lo que alguien compró con tu tarjeta y cada cuota que te devuelve. Así sabes quién está al día.": "In <b>Loans</b>, enter what someone bought with your card and each installment they pay back. That way you know who's up to date.",
+  "Guarda una copia": "Save a backup",
+  "Tus datos están solo en esta tablet. En <b>Más → Guardar copia</b> haces un respaldo. Ahí también cambias tus cuentas y el idioma.": "Your data is only on this tablet. In <b>More → Save backup</b> you make a copy. That's also where you change your bills and the language.",
+  "Ayuda": "Help", "Un recorrido corto por lo principal.": "A short tour of the main things.", "Ver cómo se usa": "See how it works",
+
   // ---- welcome
   "Cuentas de {0}": "{0}'s bills",
   "¡Hola!": "Hi!",
@@ -73,9 +81,9 @@ const EN = {
   "¿Qué cuentas pagas?": "Which bills do you pay?",
   "Toca las que pagas. Después puedes agregar o quitar las que quieras.": "Tap the ones you pay. You can add or remove any later.",
   "Siguiente ({0})": "Next ({0})",
-  "¿Cuánto entra al mes?": "How much comes in each month?",
+  "¿Cuál es tu ingreso mensual?": "What's your monthly income?",
   "Tu sueldo u otros ingresos. Sirve para saber cuánto te queda. Puedes dejarlo en blanco.": "Your salary or other income. It shows how much you have left. You can leave it blank.",
-  "¡Listo!": "Done!", "¡Listo! Anota lo que vas pagando": "Done! Note down what you pay as you go",
+  "¡Listo!": "Done!",
 
   // ---- months before the start
   "Tu registro empieza en <b>{0}</b>.": "Your records start in <b>{0}</b>.",
@@ -117,12 +125,12 @@ const EN = {
   "{0} vs el año pasado ({1})": "{0} vs last year ({1})", "{0} vs el mes pasado ({1})": "{0} vs last month ({1})",
   "Escribe cuánto pagaste": "Type how much you paid",
   "1 vez al año": "once a year", "Monto de {0}": "Amount for {0}", "✓ Pagado": "✓ Paid", "Guardé": "Saved it", "Pagar": "Pay",
-  "Entró": "Came in", "toca para cambiar": "tap to change", "igual que el mes pasado · toca para cambiar": "same as last month · tap to change",
+  "Ingreso": "Income", "toca para cambiar": "tap to change", "igual que el mes pasado · toca para cambiar": "same as last month · tap to change",
   "toca para anotarlo": "tap to enter it", "+ {0} que te pagaron": "+ {0} paid back to you",
   "Gastaste": "You spent", "faltan {0} por anotar": "{0} still to enter", "{0} vs mes pasado": "{0} vs last month", "este mes": "this month",
-  "guardaste {0}": "you saved {0}", "Te queda": "Left over", "gastaste más de lo que entró": "you spent more than came in", "de lo que entró": "of what came in",
+  "guardaste {0}": "you saved {0}", "Te queda": "Left over", "gastaste más que tu ingreso": "you spent more than your income", "de tu ingreso": "of your income",
   "Pagado {0} de ~{1}": "Paid {0} of ~{1}", "faltan {0} cuentas": "{0} bills left", "falta 1 cuenta": "1 bill left", "¡todo pagado! ✓": "all paid! ✓",
-  "¿Cuánto entró este mes?": "How much came in this month?", "Tu sueldo u otros ingresos de {0}.": "Your salary or other income for {0}.",
+  "¿Cuál fue tu ingreso este mes?": "What was your income this month?", "Tu sueldo u otros ingresos de {0}.": "Your salary or other income for {0}.",
   "Ingreso guardado": "Income saved",
   "Anotar otro gasto": "Add another expense", "Algo puntual de {0} que no es una cuenta de todos los meses.": "A one-off in {0} that isn't a monthly bill.",
   "¿En qué?": "On what?", "Ej: Regalo cumpleaños, arreglo del auto": "E.g. Birthday gift, car repair", "¿Cuánto?": "How much?",
@@ -132,7 +140,7 @@ const EN = {
   "Cómo te fue en {0}": "How {0} went",
   "{0}% vs {1}": "{0}% vs {1}",
   "no guardaste nada": "you didn't save anything",
-  "guardaste <b>{0}</b>, el {1}% de lo que entró": "you saved <b>{0}</b>, {1}% of what came in",
+  "guardaste <b>{0}</b>, el {1}% de tu ingreso": "you saved <b>{0}</b>, {1}% of your income",
   "guardaste <b>{0}</b>": "you saved <b>{0}</b>",
   "Gastaste <b>{0}</b>{1} y {2}.": "You spent <b>{0}</b>{1} and {2}.",
   "¿Subes tu ahorro desde {0}?": "Raise your savings from {0}?", "¿Empiezas a ahorrar desde {0}?": "Start saving from {0}?",
@@ -157,7 +165,7 @@ const EN = {
   "Promedio al mes": "Monthly average", "(sin el mes en curso)": "(without the current month)", "Mes más caro": "Priciest month", "Total del año": "Year total",
   "¿En qué se va más?": "Where does most of it go?", "Lo que más pesó en {0}.": "The biggest items in {0}.",
   "Tu {0} con la regla {1}/{2}/{3}": "Your {0} with the {1}/{2}/{3} rule",
-  "De todo lo que entró en {0} meses.": "Of everything that came in over {0} months.", "De todo lo que entró en 1 mes.": "Of everything that came in over 1 month.",
+  "De todo tu ingreso en {0} meses.": "Of all your income over {0} months.", "De tu ingreso de 1 mes.": "Of your income for 1 month.",
   "Tu ahorro {0}": "Your savings {0}", "Meta a {0}: {1} ({2} al mes)": "Goal through {0}: {1} ({2} a month)",
   "Pagos de una vez al año": "Once-a-year payments",
   "Si apartas <b>{0}</b> cada mes, cuando lleguen no te van a desordenar.": "If you set aside <b>{0}</b> each month, they won't throw you off when they come.",
@@ -165,7 +173,7 @@ const EN = {
 
   // ---- loans
   "Pagó todo ✓": "Paid in full ✓", "Atrasado": "Overdue", "Cuota del mes": "Installment due", "Al día": "Up to date",
-  "Hola {0}! Te recuerdo lo de \"{1}\".": "Hi {0}! Just a reminder about \"{1}\".",
+  "¡Hola {0}! Te recuerdo lo de \"{1}\".": "Hi {0}! Just a reminder about \"{1}\".",
   "Tienes {0} atrasado, más la cuota {1} de {2} de este mes: en total {3}.": "You have {0} overdue, plus installment {1} of {2} this month: {3} in total.",
   "Tienes {0} atrasado: en total {1}.": "You have {0} overdue: {1} in total.",
   "Este mes corresponde la cuota {0} de {1}: {2}.": "This month installment {0} of {1} is due: {2}.",
@@ -197,11 +205,11 @@ const EN = {
   // ---- 50/30/20 rule
   "Necesidades": "Needs", "Gustos": "Wants", "Necesidad": "Need", "Gusto": "Want",
   "meta {0}% · {1}": "goal {0}% · {1}", "Regla {0}/{1}/{2}": "{0}/{1}/{2} rule",
-  "Estimado con lo que falta por anotar.": "Estimated, including what's still to be entered.", "Cómo se repartió lo que entró.": "How what came in was split.",
+  "Estimado con lo que falta por anotar.": "Estimated, including what's still to be entered.", "Cómo se repartió tu ingreso.": "How your income was split.",
   "De cada $100: <b>${0}</b> en necesidades, <b>${1}</b> en gustos y <b>${2}</b> ahorrados.": "Of every $100: <b>${0}</b> on needs, <b>${1}</b> on wants and <b>${2}</b> saved.",
   "{0} en categorías sin parte: elígela en <b>Más</b>.": "{0} in categories without a part: choose it in <b>More</b>.",
-  "Anota cuánto entró este mes (arriba, en \"Entró\") para ver cómo se reparte.": "Enter how much came in this month (above, in \"Came in\") to see how it's split.",
-  "Una guía para repartir lo que entra al mes: una parte para lo <b>necesario</b> (casa, cuentas, transporte, salud), otra para los <b>gustos</b> y otra para <b>ahorrar</b>. Opcional.": "A guide to split what comes in each month: one part for <b>needs</b> (home, bills, transport, health), one for <b>wants</b> and one for <b>savings</b>. Optional.",
+  "Anota tu ingreso del mes (arriba, en \"Ingreso\") para ver cómo se reparte.": "Enter this month's income (above, in \"Income\") to see how it's split.",
+  "Una guía para repartir tu ingreso del mes: una parte para lo <b>necesario</b> (casa, cuentas, transporte, salud), otra para los <b>gustos</b> y otra para <b>ahorrar</b>. Opcional.": "A guide to split what comes in each month: one part for <b>needs</b> (home, bills, transport, health), one for <b>wants</b> and one for <b>savings</b>. Optional.",
   "¿Usar la regla?": "Use the rule?", "Porcentajes (necesario / gustos / ahorro)": "Percentages (needs / wants / savings)",
   "50/30/20 es la más usada. Si la casa pesa mucho, 60/20/20 o 70/20/10.": "50/30/20 is the most common. If housing weighs a lot, 60/20/20 or 70/20/10.",
   "¿Qué es cada cosa?": "What is each one?", "Las cuentas de ahorro cuentan siempre como ahorro.": "Savings bills always count as savings.",
@@ -215,7 +223,7 @@ const EN = {
   "Mis bancos": "My banks", "+ Banco": "+ Bank", "Toca un banco para cambiarlo.": "Tap a bank to change it.",
   "Opcional. Si pagas tus cuentas desde más de un banco, anótalos: cada mes Finanxe te dice cuánto transferir a cada uno, y su mantención se suma como un gasto más.": "Optional. If you pay your bills from more than one bank, add them: each month Finanxe tells you how much to transfer to each one, and its fee is added as one more expense.",
   "principal": "main", "aquí llega tu sueldo": "your salary arrives here", "mantención {0} al mes": "{0} monthly fee", "cerrado": "closed",
-  "Cambiar banco": "Change bank", "Nuevo banco": "New bank", "Ej: BancoEstado cuenta RUT": "E.g. BancoEstado CuentaRUT",
+  "Cambiar banco": "Change bank", "Nuevo banco": "New bank", "Ej: BancoEstado CuentaRUT": "E.g. BancoEstado CuentaRUT",
   "Mantención al mes (opcional)": "Monthly fee (optional)",
   "Se suma cada mes como una cuenta más, para que la marques pagada.": "It's added every month as one more bill, so you can mark it paid.",
   "La mantención se anota en": "The fee goes to", "una cuenta nueva": "a new bill", "la cuenta que ya tengo: {0}": "the bill I already have: {0}",
@@ -289,8 +297,8 @@ const EN = {
   "Ingreso del mes": "Monthly income", "(ingreso)": "(income)", "Cuenta": "Bill", "Categoría": "Category",
   "Descarga una planilla con tus cuentas en filas y los meses en columnas, llénala en Excel, Numbers o Google Sheets y vuelve a importarla aquí. Sirve para pasar tu historia desde otra planilla.": "Download a spreadsheet with your bills as rows and the months as columns, fill it in Excel, Numbers or Google Sheets and import it back here. Handy for bringing your history over from another spreadsheet.",
   "Meses": "Months", "Cuentas (toca para quitar o sumar)": "Bills (tap to remove or add)",
-  "¿Incluir lo que entró cada mes?": "Include what came in each month?", "Descargar planilla": "Download spreadsheet", "Cómo llenarla": "How to fill it in",
-  "<li>Escribe el monto pagado en cada mes (con o sin $ y puntos). Lo que ya tenías anotado viene lleno.</li>\n      <li>Vacío = no se toca. <b>0</b> = \"no corresponde este mes\".</li>\n      <li>Los meses pasados quedan como <b>pagados</b>; el mes en curso y los siguientes, solo anotados.</li>\n      <li>Puedes agregar filas con cuentas nuevas (nombre y categoría) o columnas de otros meses.</li>\n      <li>Guárdala como <b>CSV</b> (en Excel: Guardar como → CSV; en Numbers: Exportar → CSV).</li>":
+  "¿Incluir el ingreso de cada mes?": "Include each month's income?", "Descargar planilla": "Download spreadsheet", "Cómo llenarla": "How to fill it in",
+  "<li>Escribe el monto pagado en cada mes (con o sin $ y puntos). Lo que ya tenías anotado viene lleno.</li>\n      <li>Vacío = no se toca. <b>0</b> = \"no aplica este mes\".</li>\n      <li>Los meses pasados quedan como <b>pagados</b>; el mes en curso y los siguientes, solo anotados.</li>\n      <li>Puedes agregar filas con cuentas nuevas (nombre y categoría) o columnas de otros meses.</li>\n      <li>Guárdala como <b>CSV</b> (en Excel: Guardar como → CSV; en Numbers: Exportar → CSV).</li>":
     "<li>Type the amount paid in each month (with or without $ and separators). What you had already entered comes filled in.</li>\n      <li>Empty = left alone. <b>0</b> = \"doesn't apply this month\".</li>\n      <li>Past months are marked <b>paid</b>; the current month and later ones are just entered.</li>\n      <li>You can add rows with new bills (name and category) or columns for other months.</li>\n      <li>Save it as <b>CSV</b> (in Excel: Save As → CSV; in Numbers: Export → CSV).</li>",
   "Importar una planilla llena": "Import a filled spreadsheet",
   "finanxe-planilla-{0}-a-{1}.csv": "finanxe-sheet-{0}-to-{1}.csv", "Planilla de Finanxe": "Finanxe spreadsheet", "Planilla guardada en Descargas": "Spreadsheet saved to Downloads",
@@ -300,8 +308,8 @@ const EN = {
   "La planilla no trae montos nuevos": "The spreadsheet has no new amounts", "Importar planilla": "Import spreadsheet",
   "Encontré <b>1 monto</b> entre {0} y {1}.": "I found <b>1 amount</b> between {0} and {1}.",
   "Encontré <b>{0} montos</b> entre {1} y {2}.": "I found <b>{0} amounts</b> between {1} and {2}.",
-  "{0} de cuentas": "{0} for bills", "(los meses pasados quedan como pagados)": "(past months are marked paid)",
-  "{0} de lo que entró": "{0} for what came in", "Cuentas nuevas: <b>{0}</b>": "New bills: <b>{0}</b>",
+  "{0} montos de cuentas": "{0} bill amounts", "(los meses pasados quedan como pagados)": "(past months are marked paid)",
+  "{0} montos de ingreso": "{0} income amounts", "Cuentas nuevas: <b>{0}</b>": "New bills: <b>{0}</b>",
   "<b>1 monto ya anotado cambia</b> por el de la planilla": "<b>1 amount already entered changes</b> to the spreadsheet's",
   "<b>{0} montos ya anotados cambian</b> por el de la planilla": "<b>{0} amounts already entered change</b> to the spreadsheet's",
   "1 monto no se usa: cuentas anuales fuera de su mes, o después de que dejaste de pagarlas": "1 amount isn't used: yearly bills outside their month, or after you stopped paying them",

@@ -12,8 +12,10 @@ Pensada para personas que no llevan registro y no son de tecnología: botones gr
 - **Copia de seguridad** manual: "Más → Guardar copia" genera un archivo `.json` que se comparte
   (Drive, iCloud, WhatsApp, correo) o queda en Descargas. "Abrir una copia" lo restaura.
   La app recuerda guardar una copia cada 30 días.
-- **Español e inglés.** Al abrirla por primera vez usa el idioma del equipo; se cambia en la bienvenida o en
-  "Más → Idioma" (se guarda en el equipo, `localStorage` `fx-lang`).
+- **Español e inglés.** La primera pantalla pregunta el idioma; desde ahí se mantiene (se guarda en el equipo,
+  `localStorage` `fx-lang`, y en los datos, `lang`, así sobrevive a una copia restaurada). Se cambia cuando quieras en "Más → Idioma".
+- **Recorrido corto** después de la bienvenida (4 tarjetas: anotar pagos, ver cómo vas, préstamos, copia). Se vuelve a ver
+  en "Más → Ayuda".
 
 ## Pantallas
 | Pestaña | Qué hace |
@@ -34,7 +36,7 @@ y columnas que Finanxe de escritorio (`../TECHNICAL.md`, sección 3):
 
 - `accounts`: `frequency` (`monthly` / `yearly`), `yearly_month`, `is_savings`, `kind`, `default_amount`, `start_ym`, `end_ym`, `bank_id`, `due_day` (1–31 o `null`), `autopay` (0/1).
   Ahorro: `goal_total` (o `null`), `goal_ym` (`YYYY-MM` o `null`), `goal_base`.
-  Raíz: `due_next` (0/1, "Cuándo pagas"), `review_done` (último mes en que se cerró la tarjeta "Cómo te fue").
+  Raíz: `lang` (`es` / `en`), `due_next` (0/1, "Cuándo pagas"), `review_done` (último mes en que se cerró la tarjeta "Cómo te fue").
   Propios de la tablet: `icon` (clave de un ícono SVG propio: `house`, `light`, `water`…) y `one_off`
   (1 = "otro gasto" de un solo mes, con `start_ym = end_ym` y `payments.extra = amount`).
   Las cuentas son variables (sugieren el monto anterior), salvo la mantención de un banco, que se crea con
@@ -76,7 +78,7 @@ otras escritas) y se descarga un CSV `;` con BOM: fila de encabezado `Cuenta;Cat
 cuenta y opcionalmente `Ingreso del mes;(ingreso);…`. Lo ya anotado viene lleno.
 - Importar: se acepta `;`, `,` o tabulación, y encabezados de mes como los reescribe Excel (`jul-26`, `07-2026`,
   `2026-07`, `01-07-2026`, número de serie). Montos: solo dígitos (`$51.100` = 51100). Vacío = no se toca; `0` = "no
-  corresponde". Meses pasados quedan pagados; el actual y los siguientes, solo anotados.
+  aplica". Meses pasados quedan pagados; el actual y los siguientes, solo anotados.
 - Filas con nombres que no existen crean cuentas (ícono y categoría de la plantilla si calza el nombre); si hay montos
   antes del inicio de una cuenta, su `start_ym` retrocede. Las anuales solo toman su mes.
 - Antes de guardar se muestra un resumen (montos, cuentas nuevas, montos que cambian, ignorados). El archivo es entrada no
