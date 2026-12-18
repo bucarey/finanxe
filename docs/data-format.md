@@ -1,0 +1,149 @@
+# Finanxe data format
+
+How Finanxe stores its data and what a backup file (`finanxe-backup-YYYY-MM-DD.json`) contains.
+Read it if you want to inspect a backup, write a tool that reads or creates one, or change the app.
+
+- [Where the data lives](#where-the-data-lives)
+- [The backup file](#the-backup-file)
+- [Tables](#tables)
+- [Rules](#rules)
+- [Validation](#validation)
+- [Older formats](#older-formats)
+
+## Where the data lives
+
+Everything is in the browser's IndexedDB on the device: database `finanxe`, store `kv`, one JSON document.
+Nothing is ever sent to a server. "More → Save backup" writes that same document as a `.json` file, and
+"Open a backup" replaces the device's data with one. The device also keeps its language choice in
+`localStorage` (`fx-lang`).
+
+## The backup file
+
+One JSON object, current format **2**. Names in the data are in English; texts typed by the person
+(bill names, categories, notes) are kept exactly as written, in any language.
+
+```json
+{
+  "app": "finanxe",
+  "format": 2,
+  "owner_name": "Carmen",
+  "lang": "es",
+  "created_at": "2026-10-01T12:00:00.000Z",
+  "modified_at": "2026-12-17T21:05:00.000Z",
+  "last_backup": "2026-12-01T09:00:00.000Z",
+  "exported_at": "2026-12-17T21:06:00.000Z",
+  "due_next": 0,
+  "review_done": "2026-12",
+  "budget": { "on": true, "need": 50, "want": 30, "save": 20 },
+  "categories": [], "accounts": [], "payments": [], "income": [],
+  "purchases": [], "repayments": [], "banks": [], "transfers": []
+}
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `app` | `"finanxe"` | Marks the file as a Finanxe backup. |
+| `format` | integer | Data format version (2). |
+| `owner_name` | string | Optional name shown in the header. |
+| `lang` | `"es"` / `"en"` / `null` | Screen language last used with this data. |
+| `created_at`, `modified_at`, `last_backup`, `exported_at` | ISO date-time or `null` | Housekeeping. `last_backup` drives the 30-day backup reminder. |
+| `due_next` | 0 / 1 | "When you pay": 1 = a month's bills are paid at month end or early next month (see [Due dates](#due-dates)). |
+| `review_done` | `YYYY-MM` or `null` | Last month whose "How it went" card was closed. |
+| `budget` | object | The 50/30/20 rule: `on`, and the three percentages (they add up to 100). |
+
+Months are always `YYYY-MM` strings, days `YYYY-MM-DD`. Amounts are whole numbers (Chilean pesos, no decimals).
+
+## Tables
+
+### `categories`
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | integer | |
+| `name` | string | As typed. The default ones are created in the screen language (`Casa`/`Home`, `Transporte`/`Transport`, `Personal`, `Tarjetas`/`Cards`, `Ahorro`/`Savings`, `Otros gastos`/`Other expenses`, `Bancos`/`Banks`) and are recognized in either language. |
+| `sort` | integer | Display order. |
+| `bucket` | `"need"` / `"want"` / `"save"` / `null` | Part of the 50/30/20 rule. |
+
+### `accounts` (bills)
+| Field | Type | Meaning |
+|---|---|---|
+| `id`, `name`, `category_id`, `sort`, `note` | | |
+| `kind` | `"variable"` / `"fixed"` / `"automatic"` | `variable` suggests the previous amount; `fixed` always suggests `default_amount` (used for bank fees). |
+| `default_amount` | integer | Fixed amount, or the monthly goal for a savings account. |
+| `start_ym`, `end_ym` | `YYYY-MM`, `YYYY-MM` or `null` | First and last month it applies. |
+| `frequency` | `"monthly"` / `"yearly"` | |
+| `yearly_month` | 1–12 or `null` | The month of a yearly bill. |
+| `is_savings` | 0 / 1 | Savings are not counted as spending. |
+| `goal_total`, `goal_ym`, `goal_base` | integer or `null`, `YYYY-MM` or `null`, integer | Savings goal: total, target month, amount already saved before. |
+| `due_day` | 1–31 or `null` | Due day of the month. |
+| `autopay` | 0 / 1 | Paid automatically: shows the date, never as overdue. |
+| `bank_id` | integer or `null` | Bank it's paid from; `null` = the main bank. |
+| `icon` | string | Key of a built-in icon: `house`, `bank`, `building`, `light`, `water`, `gas`, `internet`, `tv`, `phone`, `groceries`, `fuel`, `highway`, `bus`, `car`, `card`, `school`, `health`, `medicine`, `insurance`, `gym`, `pet`, `baby`, `gift`, `haircut`, `food`, `travel`, `studies`, `receipt`, `savings`, `other`. |
+| `one_off` | 0 / 1 | An "other expense" of a single month (`start_ym = end_ym`, amount in `payments.extra`). |
+
+### `payments`
+`{ account_id, ym, amount, paid, note, extra, extra_note }`: one row per bill and month. `paid` is 0 / 1;
+`extra` is the part of the amount that won't repeat.
+
+### `income`
+`{ ym, amount }`: one row per month. A month without a row uses the previous month's amount.
+
+### `purchases` and `repayments` (loans)
+- `purchases`: `{ id, person, description, total, installments, first_month, note, created_at, account_id }`:
+  something bought with your card for someone who pays you back in installments.
+- `repayments`: `{ id, purchase_id, date, amount, note }`: each payment received.
+
+### `banks` and `transfers`
+- `banks`: `{ id, name, is_main, is_income, fee, fee_account_id, closed, note, sort }`. `fee` is the monthly fee,
+  kept as the bill `fee_account_id`.
+- `transfers`: `{ ym, bank_id, amount, done_on }`: a row means that month's transfer to that bank was made.
+
+## Rules
+
+### Months and bills
+- A bill applies in month M when `start_ym <= M` and `end_ym` is empty or `>= M`; a yearly bill only in `yearly_month`.
+- The records start at the earliest `start_ym`. Later months follow on their own; earlier months are added one at a time.
+- Suggested amount: the goal's monthly need (savings with a goal), else `default_amount` for `fixed`, else last month's
+  amount (last year's for yearly bills).
+
+### Due dates
+- With `due_day`, an unpaid bill is "due in N days" (N ≤ 5), "due tomorrow", "due today" or "overdue N days".
+  Days past the end of the month fall on its last day.
+- With `due_next = 1`, the due date of month M's bills falls in M + 1: M is never shown as overdue, and M + 1 lists
+  what's still unpaid from M. Amounts are still recorded in M.
+
+### Savings goals
+- `saved` = `goal_base` + every payment to the account up to the month.
+- Monthly need from month M = what's left ÷ months until `goal_ym` (M included), rounded up to the next 1,000.
+  After `goal_ym`, the whole remainder.
+
+### Month review
+- In the current month, if the previous one has spending and `review_done` isn't the current month, a card compares
+  spending and savings with the month before and offers a small raise of the monthly savings.
+
+### 50/30/20 rule
+- Each category belongs to a part (`bucket`); savings accounts always count as `save`. Shares are of the month's income;
+  while bills are missing, suggested amounts are used (an estimate).
+
+### Loans
+- Installment k falls in `first_month + k − 1`; amount `total // installments`, the last one takes the rounding.
+- Overdue = installments of earlier months − amount repaid.
+
+### Banks
+- The first bank is the main one. A bank's fee is kept as a bill named after the bank; changing the fee, renaming or
+  closing the bank updates it.
+- Monthly transfers go from the bank marked `is_income` (or the main one) to each other open bank: the sum of the bills
+  paid from it that month (entered, or suggested with "~").
+
+## Validation
+
+A backup is a file anyone could edit, so opening one never trusts it: every field is converted to its type
+(`normalizeData` in `app.js`). Wrong types, unknown values and malformed dates are dropped or replaced by a default,
+and texts are cut to 500 characters. Names are always shown escaped, so a backup can't inject markup into the page.
+
+## Older formats
+
+**Format 1** (until 2026-12-17) used Spanish names: `frecuencia: "mensual"/"anual"`, `mes_anual`, `ahorro`, `icono`
+(keys such as `casa`), `unico`, `extra_nota`, `compras`, `abonos`, `formato`, `nombre`, `creado`, `modificado`,
+`ultima_copia`, `exportado`, and in loans `descripcion`, `persona`, `cuotas`, `primer_mes`, `nota`, `compra_id`,
+`fecha`, `monto`. The app converts them on its own (`migrateData`): stored data when it opens, and old backups
+when they're restored. Backups with emoji icons are converted too (`migrateIcons`).

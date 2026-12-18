@@ -1,129 +1,115 @@
-# Finanxe for tablet (simple version)
+# Finanxe
+
+**The bills you pay every month, simple and private.** A small app for tablets and phones that helps you write down
+your monthly payments, see where your money goes, and save a little more, without accounts, banks or the cloud.
 
 **English** · [Español](README.es.md)
 
-An installable web app (PWA) for keeping track of the month's bills from a tablet or phone (Android or iPad).
-Made for people who don't keep records and aren't into technology: big buttons, few screens.
+**Open it:** https://bucarey.github.io/finanxe/ (installs to the home screen and works offline)
 
-- **No server, no user accounts.** Data stays only on the device (the browser's IndexedDB).
-  The page has a security policy (CSP) that blocks connections to any other site and inline code:
-  all the code is in `i18n.js` and `app.js`, and the styles in `app.css`.
-- **Works offline** after it's been opened once (service worker `sw.js`).
-- **Manual backup:** "More → Save backup" creates a `.json` file that you share
-  (Drive, iCloud, WhatsApp, email) or that lands in Downloads. "Open a backup" restores it.
-  The app reminds you to save a backup every 30 days.
-- **Spanish and English.** The first screen asks for the language; from then on it stays (saved on the device,
-  `localStorage` key `fx-lang`, and in the data, `lang`, so it survives a restore). Change it any time in "More → Language".
-- **Short tour** after the welcome (4 cards: enter payments, see how you're doing, loans, backup). It can be seen again in
-  "More → Help".
+<p align="center"><img src="docs/screenshots/month-en.png" alt="The month view: income, spending and what's left at the top, then one card per bill with its amount, due date and a Pay button" width="480"></p>
 
-## Screens
-| Tab | What it does |
-|---|---|
-| **Month** | One card per bill: amount and a "Pay" button. Suggests last month's amount (or last year's for yearly bills). Summary: came in, spent, left over. "Other expenses" for one-offs (marked as extraordinary). Savings with a goal. Loans with an installment due this month. **Transfers** (with 2 or more banks): how much to move to each bank from the salary bank, with "Transferred" / "Undo"; bills not paid from the main bank are tagged "from X". |
-| **Summary** | This month vs last, the year as bars with the average, where most of it goes, the year's savings and yearly payments (how much to set aside each month). A month with bills still to enter is neither compared nor averaged. |
-| **Loans** | Purchases made with your card for someone else: total, installments, starting month; each payment received; status (up to date, installment due, overdue, paid in full); a "Remind" button that shares a message (WhatsApp). |
-| **More** | My bills (add, change, "I no longer pay it", "due day", "which bank do you pay it from?"), the 50/30/20 rule (optional: percentages and what counts as a need or a want), Spreadsheet to import, My banks (optional), backup, install, language, privacy, delete everything. |
+## Why Finanxe
 
-On first use it asks for a name (optional), shows a list of typical bills in Chile to tap,
-and the monthly income (optional).
+Many people keep track of their money in a spreadsheet, or not at all. Spreadsheets work, but they're fiddly on a
+tablet, easy to break, and they don't remind you of anything. Budgeting apps go the other way: they ask you to log
+every coffee, connect your bank, and create an account on someone else's server.
 
-## Data format
-Code and data are in English; the screen, in the chosen language. The `.json` backup (format 2) uses the same tables
-and columns as desktop Finanxe (`../TECHNICAL.md`, section 3):
-`categories`, `accounts`, `payments`, `income`, `purchases`, `repayments`, `banks`, `transfers`, plus these fields:
-`app: "finanxe"`, `format: 2`, `owner_name`, `created_at`, `modified_at`, `last_backup`, `exported_at`.
+Finanxe sits in between. It's built around one idea: **most of what you spend each month is a handful of bills**
+(rent, electricity, water, phone, the credit card, groceries). If you write those down once a month, you already know
+almost everything you need: how much you spend, whether it's going up, and how much is left to save.
 
-- `accounts`: `frequency` (`monthly` / `yearly`), `yearly_month`, `is_savings`, `kind`, `default_amount`, `start_ym`, `end_ym`, `bank_id`, `due_day` (1–31 or `null`), `autopay` (0/1).
-  Savings: `goal_total` (or `null`), `goal_ym` (`YYYY-MM` or `null`), `goal_base`.
-  Root: `lang` (`es` / `en`), `due_next` (0/1, "When you pay"), `review_done` (the last month whose "How it went" card was closed).
-  Tablet only: `icon` (key of a built-in SVG icon: `house`, `light`, `water`…) and `one_off`
-  (1 = an "other expense" for a single month, with `start_ym = end_ym` and `payments.extra = amount`).
-  Bills are variable (they suggest the previous amount), except a bank fee, which is created with
-  `kind = "fixed"` and always suggests the fee.
-- `payments`: `{account_id, ym, amount, paid, note, extra, extra_note}`.
-- `purchases` (loans): `{id, person, description, total, installments, first_month, note, created_at, account_id}`.
-- `repayments`: `{id, purchase_id, date, amount, note}`.
-- `categories[].bucket`: `need` / `want` / `save` (or empty) and `budget: {on, need, want, save}`: the 50/30/20 rule,
-  same as desktop (`TECHNICAL.md` 4.7). Data without these fields opens with the rule turned off.
+### What we're aiming for
 
-A backup is a file anyone could edit: when it's opened, every field is validated and coerced to its type
-(`normalizeData`); anything without the expected shape is dropped or takes a default value.
+- **Simple enough for anyone.** Made for people who aren't into technology and don't keep records: big buttons, few
+  screens, plain words. If it needs explaining, it's too complicated.
+- **Private by design.** Your finances stay on your device. No sign-up, no server, no tracking, no third parties.
+- **Useful from the first month.** Pick your bills, type what you paid, and you see spending, what's left over and
+  what's coming due.
+- **Better habits, not more work.** Small nudges instead of rules: a savings goal with a date, a short monthly review
+  that suggests saving a bit more, and an optional 50/30/20 guide.
+- **Light and lasting.** Plain web files that open fast, work offline and will still run years from now.
 
-**Format 1** (until 2026-12-17) had Spanish names (`frecuencia: "mensual"/"anual"`, `mes_anual`, `ahorro`,
-`icono` with keys like `casa`, `unico`, `extra_nota`, `compras`, `abonos`, `formato`, `nombre`…, the same table as
-section 3.9 of `TECHNICAL.md`). The tablet converts them on its own (`migrateData` in `app.js`): stored data when it
-opens, and old backups when they're restored. Backups with emoji icons are converted too (`migrateIcons`).
+### What it isn't
 
-Banks (same columns as desktop, `TECHNICAL.md` 3.7.1 and 3.7.2):
-- `banks`: `{id, name, is_main, is_income, fee, fee_account_id, closed, note, sort}`.
-- `accounts.bank_id`: `null` = paid from the main bank.
-- `transfers`: `{ym, bank_id, amount, done_on}`; the row existing = already transferred.
-- Old backups without banks open fine (empty lists are added).
+Finanxe doesn't track daily expenses, connect to banks, sync between devices or give financial advice. Those are
+deliberate choices to keep it small and private.
 
-## Languages
-- On-screen texts are written in Spanish inside `app.js`, each one as `` T`…` ``. In Spanish they show as is;
-  in English they're looked up in the `EN` dictionary in `i18n.js`, where `{0}`, `{1}`… are the `${…}` values in order.
-  A missing translation shows the Spanish text and is recorded in `T_MISSING`.
-- What the person types (bill names, their own categories, notes) is never translated.
-- The default categories exist in both languages (`Casa`/`Home`, `Ahorro`/`Savings`, `Bancos`/`Banks`…): after a
-  language change they're recognized and not duplicated; a new category is created with its name in the current language.
-- The spreadsheet and backups use file names and headers in the current language; imports accept both
-  (`Ingreso del mes`/`Monthly income`, `(ingreso)`/`(income)`, month names in Spanish or English).
-- To add a text: write it as `` T`…` `` in `app.js` and its translation in `EN`.
+## Features
 
-## Spreadsheet (import from Excel)
-More → Spreadsheet → **Spreadsheet to import**: pick months and bills (your own are selected; add suggestions or
-others you type) and download a `;` CSV with a BOM: a header row `Bill;Category;July 2026;…`, one row per
-bill and optionally `Monthly income;(income);…`. Whatever was already entered comes filled in.
-- Import: `;`, `,` or tab separators are accepted, and month headers the way Excel rewrites them (`jul-26`, `07-2026`,
-  `2026-07`, `01-07-2026`, a date serial). Amounts: digits only (`$51.100` = 51100). Empty = left alone; `0` = "doesn't
-  apply". Past months are marked paid; the current one and later ones, just entered.
-- Rows with names that don't exist create bills (icon and category from the template if the name matches); if there are
-  amounts before a bill's start, its `start_ym` moves back. Yearly bills only take their month.
-- Before saving, a summary is shown (amounts, new bills, amounts that change, ignored ones). The file is untrusted
-  input: every cell is converted to its type and names are shown escaped; on export, a text starting with
-  `=`, `+`, `-` or `@` gets a leading `'`.
+- **Month:** one card per bill with last month's amount as a hint; income, spending and what's left over;
+  one-off expenses kept apart so they don't distort normal months.
+- **Due dates:** "due in 3 days" and "overdue" reminders, autopay bills, and an option for people who pay a month's
+  bills early the next month.
+- **Savings:** savings accounts with a monthly target or a goal with a date ("set aside $74,000 a month until June").
+- **Month review:** how last month went, with a one-tap offer to save a little more.
+- **Summary:** this month vs last, the year in bars, where most of the money goes, and how much to set aside for
+  once-a-year payments.
+- **Loans:** when someone buys with your card and pays you back in installments: who owes what, who's late, and a
+  reminder message to share on WhatsApp.
+- **Banks (optional):** if you pay from several banks, how much to transfer to each one every month, with their fees
+  counted as bills.
+- **Spreadsheet import:** download a template with your bills and months, fill it in Excel, Numbers or Google Sheets,
+  and import it with a preview.
+- **Backups** to a file you keep (Drive, iCloud, WhatsApp, email), with a reminder every 30 days.
+- **Spanish and English**, chosen on first launch and changeable any time; a short tour for first-time users.
 
-## Rules (same as the desktop version)
-- Goals and month close: same as desktop (TECHNICAL.md, 4.9). The "How <month> went" card shows in the
-  current month if the previous one has spending; "Yes, raise it" adds to the savings bill's monthly amount (or creates "Savings").
-- Due dates: with a due day, each unpaid bill shows "due in N days" or "overdue", the month's bills
-  are sorted by date and a banner on top says which are due this week or already overdue. "Autopay" only
-  shows "autopay on the N". In More, "When you pay → At month end or early next month" (`due_next: 1`) moves the
-  due date to the next month: the month doesn't show as overdue and the next one says "N bills from <month> are still unpaid".
-- Months: the records start in the first month with bills (the earliest `start_ym`; on first use, the month the app
-  was started). Going forward, months follow on their own. Going back, they're added **one at a time** with "‹" → "Add <month>":
-  it starts with the bills that begin in the first month (all selected), others can be removed or added, and the selected ones
-  then start in that earlier month. A new bill from Month starts in the month being viewed; from More, in the current
-  month. "Since which month?" only shows when changing a bill: it can't be before the first month or after its first payment.
-- Banks: the first one is the main one. The fee is a property of the bank and is kept as a "<bank> fee" bill
-  (category Banks): changing the amount, renaming or closing the bank updates it; at 0 it's deleted if it has no payments,
-  and if it has some, it gets an end month. An existing bill can be chosen as the fee's bill.
-- The month's transfers: source = the bank marked "your salary arrives here" (or the main one). For each other open bank,
-  the sum of what's entered (or suggested, with "~") for its current bills; if it changed after transferring, it says "now adds up to".
-- A bank with current bills paid from it can't be closed.
-- A bill is current in month M when `start_ym <= M` and `end_ym` is empty or `>= M`; if yearly, only in `yearly_month`.
-- Savings (`is_savings = 1`) don't add to spending; `default_amount` is the monthly goal.
-- Loan installments: installment k falls in `first_month + k − 1`; amount `total // installments`, the last one absorbs the rounding.
-  Overdue = installments from earlier months − paid; "to date" includes this month's installment.
+## Getting started
 
-## Publishing it (free static hosting)
-These are static files: `index.html`, `app.css`, `i18n.js`, `app.js`, `sw.js`, `manifest.webmanifest`, `icon.svg`,
-`icon-192.png`, `icon-512.png`, `apple-touch-icon.png`. They can be published on GitHub Pages, Cloudflare Pages or Netlify.
-**HTTPS** is required (all of those provide it) to install it and to work offline.
-Publishing the code exposes no data: the data never leaves each tablet.
+1. Open **https://bucarey.github.io/finanxe/** on the tablet or phone.
+2. Install it on the home screen:
+   - **iPad / iPhone:** Safari → Share (⬆️) → "Add to Home Screen". Always open it from that icon: on iOS, a site
+     that isn't installed may lose its data after weeks without being opened.
+   - **Android:** Chrome → ⋮ menu → "Install app".
+3. Choose the language, tap the bills you pay, and (optionally) enter your monthly income.
+4. Each month, type what you paid and tap **Pay**.
+5. Now and then, **More → Save backup**. Your data exists only on that device: the backup is what brings it back if
+   the tablet is lost or replaced.
 
-When you change files, bump the `CACHE` number in `sw.js` (e.g. `finanxe-v9`) so tablets
-download the new version when opened with internet.
+## Privacy
 
-## Installing on the tablet
-- **iPad / iPhone:** open the link in Safari → Share (⬆️) → "Add to Home Screen". Always use that icon:
-  on iOS, a site that isn't installed may lose its data after weeks without being opened.
-- **Android:** open it in Chrome → ⋮ menu → "Install app".
+- Data is stored only in the browser on the device (IndexedDB). Nothing is sent anywhere.
+- The page's security policy (CSP) blocks connections to any other site and any inline code, so even a crafted
+  backup file can't send data out or run code.
+- Publishing the app's code exposes no one's data: there is no server that holds any.
 
-## Trying it on the computer
+## Development
+
+No build step and no dependencies: plain HTML, CSS and JavaScript.
+
 ```bash
-cd tablet && python3 -m http.server 8770 --bind 127.0.0.1
+git clone https://github.com/bucarey/finanxe.git
+cd finanxe
+python3 -m http.server 8770 --bind 127.0.0.1
 # open http://127.0.0.1:8770 (localhost allows the service worker without HTTPS)
 ```
+
+| File | What it is |
+|---|---|
+| `index.html` | The page shell and its security policy. |
+| `app.js` | The whole app: data, views, rules. |
+| `i18n.js` | Languages: the English dictionary and helpers. Loaded before `app.js`. |
+| `app.css` | Styles. |
+| `sw.js` | Service worker: offline use and updates. |
+| `manifest.webmanifest`, icons | What's needed to install it as an app. |
+| `docs/data-format.md` | The data and backup format, and the rules behind the numbers. |
+
+### Translations
+
+On-screen texts are written in Spanish inside `app.js`, each one as `` T`…` ``. In Spanish they show as is; in English
+they're looked up in the `EN` dictionary in `i18n.js`, where `{0}`, `{1}`… stand for the `${…}` values in order. A
+missing translation falls back to Spanish and is listed in `T_MISSING` (check it in the browser console). Texts typed by
+the person are never translated.
+
+To add a text: write it as `` T`…` `` in `app.js` and add its translation to `EN`.
+
+### Publishing a new version
+
+The site is served by GitHub Pages from the `main` branch. When you change any file, bump `CACHE` in `sw.js`
+(e.g. `finanxe-v9` → `finanxe-v10`) so installed apps pick up the new version the next time they open online.
+HTTPS is required for installing and offline use (GitHub Pages provides it).
+
+### Data format
+
+Backups are a JSON file. Its fields, how older backups are converted, and the rules behind each number (due dates,
+goals, loans, transfers) are in [docs/data-format.md](docs/data-format.md).
