@@ -608,8 +608,12 @@ function viewMonth() {
     const a = acc(+card.dataset.a), inp = $("input", card);
     inp.onchange = () => {
       const v = parseAmt(inp.value);
-      if (v == null && !pay(a.id, ym)) return;
-      setPay(a.id, ym, { amount: v ?? 0, paid: v ? (pay(a.id, ym)?.paid || 0) : 0 });
+      if (v == null) {  // emptied: back to "not filled in yet", with the suggestion (0 is what means "doesn't apply")
+        if (!pay(a.id, ym)) return;
+        D.payments = D.payments.filter(p => !(p.account_id === a.id && p.ym === ym)); save();
+        return render();
+      }
+      setPay(a.id, ym, { amount: v, paid: v ? (pay(a.id, ym)?.paid || 0) : 0 });
       // no full re-render: focus stays where the user tapped
       $(".hint", card).innerHTML = hintFor(a, ym);
       paintSummary();
