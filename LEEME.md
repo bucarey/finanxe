@@ -16,7 +16,7 @@ Pensada para personas que no llevan registro y no son de tecnología: botones gr
 | **Mes** | Una tarjeta por cuenta: monto y botón "Pagar". Sugiere el monto del mes pasado (o del año pasado si es anual). Resumen: entró, gastaste, te queda. "Otros gastos" para algo puntual (queda marcado como extraordinario). Ahorro con meta. Préstamos con cuota pendiente este mes. **Transferencias** (si hay 2 o más bancos): cuánto pasar a cada banco desde el banco del sueldo, con "Ya transferí" / "Deshacer"; las cuentas que no salen del principal llevan la etiqueta "desde X". |
 | **Resumen** | Este mes vs el anterior, el año en barras con promedio, en qué se va más, ahorro del año y pagos anuales (cuánto apartar al mes). Un mes con cuentas sin anotar no se compara ni se promedia. |
 | **Préstamos** | Compras hechas con tu tarjeta para otra persona: total, cuotas, desde qué mes; cada pago recibido; estado (al día, cuota del mes, atrasado, pagó todo); botón "Recordar" que comparte un mensaje (WhatsApp). |
-| **Más** | Mis cuentas (agregar, cambiar, "ya no la pago", "¿desde qué banco la pagas?"), Mis bancos (opcional), copia de seguridad, instalar, privacidad, borrar todo. |
+| **Más** | Mis cuentas (agregar, cambiar, "ya no la pago", "¿desde qué banco la pagas?"), Regla 50/30/20 (opcional: porcentajes y qué es necesidad o gusto), Mis bancos (opcional), copia de seguridad, instalar, privacidad, borrar todo. |
 
 El primer uso pide un nombre (opcional), muestra una lista de cuentas típicas en Chile para tocar
 y el ingreso mensual (opcional).
@@ -35,6 +35,8 @@ y columnas que Finanxe de escritorio (`../TECHNICAL.md`, sección 3):
 - `payments`: `{account_id, ym, amount, paid, note, extra, extra_note}`.
 - `purchases` (préstamos): `{id, person, description, total, installments, first_month, note, created_at, account_id}`.
 - `repayments`: `{id, purchase_id, date, amount, note}`.
+- `categories[].bucket`: `need` / `want` / `save` (o vacío) y `budget: {on, need, want, save}`: la regla 50/30/20,
+  igual que en el escritorio (`TECHNICAL.md` 4.7). Los datos sin estos campos se abren con la regla apagada.
 
 **Formato 1** (hasta el 17-12-2026) tenía nombres en español (`frecuencia: "mensual"/"anual"`, `mes_anual`, `ahorro`,
 `icono` con claves como `casa`, `unico`, `extra_nota`, `compras`, `abonos`, `formato`, `nombre`…, la misma tabla de la
@@ -48,6 +50,11 @@ Bancos (mismas columnas que en el escritorio, `TECHNICAL.md` 3.7.1 y 3.7.2):
 - Las copias antiguas sin bancos se abren igual (se agregan las listas vacías).
 
 ## Reglas (iguales a la versión de escritorio)
+- Meses: el registro empieza en el primer mes con cuentas (el `start_ym` más antiguo; al comenzar, el mes en que se
+  empezó a usar). Hacia adelante los meses siguen solos. Hacia atrás se agregan **de a uno** con "‹" → "Agregar <mes>":
+  parte con las cuentas que empiezan en el primer mes (todas marcadas), se quitan o suman otras, y las marcadas pasan
+  a empezar en ese mes anterior. Una cuenta nueva desde Mes parte en el mes que se está viendo; desde Más, en el mes
+  actual. "¿Desde qué mes?" solo aparece al cambiar una cuenta: no puede quedar antes del primer mes ni después de su primer pago.
 - Bancos: el primero es el principal. La mantención es un dato del banco y se mantiene como cuenta "Mantención <banco>"
   (categoría Bancos): cambiar el monto, renombrar o cerrar el banco la actualiza; en 0 se borra si no tiene pagos,
   si tiene, se le pone "hasta". Se puede elegir una cuenta existente como cuenta de la mantención.
